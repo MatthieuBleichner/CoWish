@@ -39,6 +39,7 @@ export const en = {
       error: 'This product could not be imported. Check the URL and try again.'
     },
     added: 'Added',
+    priceUnavailable: 'Price unavailable',
     priceDrop: 'Price dropped',
     viewSource: 'View original product',
     availability: {

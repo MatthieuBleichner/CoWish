@@ -40,6 +40,7 @@ export const fr = {
       error: 'Impossible d’importer ce produit. Vérifiez l’URL et réessayez.'
     },
     added: 'Ajouté',
+    priceUnavailable: 'Prix indisponible',
     priceDrop: 'Prix en baisse',
     viewSource: 'Voir le produit original',
     availability: {

@@ -110,7 +110,9 @@ export function ProductTile({ product, language }: ProductTileProps) {
             {product.name}
           </Typography>
           <Typography color="primary.dark" sx={{ flexShrink: 0, fontWeight: 700 }}>
-            {formatPrice(product.price, product.currency)}
+            {product.price !== null && product.currency !== null
+              ? formatPrice(product.price, product.currency)
+              : t('products.priceUnavailable')}
           </Typography>
         </Stack>
 

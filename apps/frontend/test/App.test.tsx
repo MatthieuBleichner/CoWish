@@ -119,6 +119,26 @@ test('shows the latest refresh time and a refresh button', async () => {
   assert.match(markup, /Refresh products/);
 });
 
+test('shows a clear fallback when an imported product has no price', async () => {
+  await i18n.changeLanguage('en');
+  const product: Product = {
+    id: 'partial-product',
+    name: 'Amazon preview',
+    imageUrl: 'https://images.example/preview.jpg',
+    price: null,
+    currency: null,
+    availability: 'unknown',
+    sourceUrl: 'https://www.amazon.fr/dp/B003AVMUU4',
+    createdAt: '2026-11-27T10:00:00Z',
+    lastCheckedAt: '2026-11-27T10:00:00Z',
+    priceHistory: []
+  };
+
+  const markup = renderToStaticMarkup(<ProductTile product={product} language="en" />);
+  assert.match(markup, /Price unavailable/);
+  assert.doesNotMatch(markup, /product-price-drop/);
+});
+
 test('shows a dedicated empty-products state', async () => {
   await i18n.changeLanguage('en');
   const markup = renderToStaticMarkup(<ProductCollection products={[]} language="en" />);

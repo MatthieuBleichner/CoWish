@@ -21,8 +21,10 @@ const isProduct = (value: unknown): value is Product => {
     isString(product.id) &&
     isString(product.name) &&
     isString(product.imageUrl) &&
-    typeof product.price === 'number' &&
-    isString(product.currency) &&
+    (typeof product.price === 'number' || product.price === null) &&
+    (isString(product.currency) || product.currency === null) &&
+    ((product.price === null && product.currency === null) ||
+      (typeof product.price === 'number' && isString(product.currency))) &&
     (product.availability === 'in_stock' ||
       product.availability === 'out_of_stock' ||
       product.availability === 'unknown') &&

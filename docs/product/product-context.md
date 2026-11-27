@@ -68,6 +68,8 @@ The MVP should support the complete collaborative shortlisting loop:
   characteristics;
 - import an item's name, selected-variant price, currency, availability, and image from a supported
   source URL;
+- retain an imported candidate with its name, image, and source URL when a supported source does
+  not expose a price, and clearly identify that its price is unavailable;
 - refresh an imported item and retain price observations so members can see whether its price has
   changed;
 - show all candidates in a format that makes comparison easy;

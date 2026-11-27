@@ -123,8 +123,13 @@ Public responses must not expose stack traces or secrets.
 
 Product URLs may use any host but must use HTTPS. Known selection parameters (`size` and `variant`)
 are retained; tracking parameters are discarded. The extractor prefers schema.org JSON-LD and
-falls back to Open Graph metadata. A refresh records a new observation even when the price is
-unchanged, because the observation also proves when the price was last checked.
+falls back to Open Graph metadata. Amazon product URLs are recognized from a trusted Amazon host
+and an ASIN in the path; when generic metadata is insufficient, the extractor reads Amazon's
+product-title, primary-image, and primary-price markup. An Amazon import may be retained without a
+price when its title and image are available. Its price and currency are then `null`, and the UI
+labels the price as unavailable. A refresh records a new price observation when a price and
+currency are available, even when the price is unchanged. A partial refresh never erases a
+previously known price.
 The selected variant's availability is imported from schema.org or Open Graph metadata and is
 updated on refresh. Bulk refreshes run concurrently with `Promise.allSettled`, so one source's
 failure does not prevent other products from being refreshed. Each result reports `fulfilled` with

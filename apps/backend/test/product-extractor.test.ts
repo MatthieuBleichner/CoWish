@@ -66,3 +66,32 @@ test('falls back to Open Graph product metadata', () => {
     availability: 'unknown'
   });
 });
+
+test('extracts Amazon product HTML using its ASIN URL and page-specific markup', () => {
+  const html = `
+    <span id="productTitle"> Brio World &amp; Voyageurs </span>
+    <img id="landingImage" data-old-hires="https://m.media-amazon.com/images/I/train.jpg">
+    <div class="a-price priceToPay"><span class="a-offscreen">75,99 €</span></div>`;
+
+  assert.deepEqual(extractProductFromHtml(html, 'https://www.amazon.fr/BRIO-World/dp/B003AVMUU4'), {
+    name: 'Brio World & Voyageurs',
+    imageUrl: 'https://m.media-amazon.com/images/I/train.jpg',
+    price: 75.99,
+    currency: 'EUR',
+    availability: 'unknown'
+  });
+});
+
+test('accepts an Amazon product preview without a price', () => {
+  const html = `
+    <meta property="og:title" content="Brio World train set">
+    <meta property="og:image" content="https://m.media-amazon.com/images/I/train-preview.jpg">`;
+
+  assert.deepEqual(extractProductFromHtml(html, 'https://www.amazon.fr/dp/B003AVMUU4'), {
+    name: 'Brio World train set',
+    imageUrl: 'https://m.media-amazon.com/images/I/train-preview.jpg',
+    price: null,
+    currency: null,
+    availability: 'unknown'
+  });
+});

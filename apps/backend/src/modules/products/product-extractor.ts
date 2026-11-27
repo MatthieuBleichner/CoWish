@@ -1,6 +1,6 @@
 import { ProductImportError, UnsupportedProductUrlError } from './errors.js';
 import type { ExtractedProduct, ProductAvailability, ProductExtractor } from './types.js';
-import { normalizeProductUrl } from './url.js';
+import { identifyAmazonProductUrl, normalizeProductUrl } from './url.js';
 
 type JsonObject = Record<string, unknown>;
 
@@ -38,6 +38,71 @@ const readMeta = (html: string, key: string): string | undefined => {
     if (attributes.property === key || attributes.name === key) return attributes.content;
   }
   return undefined;
+};
+
+const stripHtml = (value: string): string =>
+  decodeHtml(value.replace(/<[^>]*>/g, ' '))
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const readElementContentById = (html: string, id: string): string | undefined => {
+  const escapedId = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = new RegExp(
+    `<([a-z][\\w:-]*)\\b[^>]*\\bid\\s*=\\s*(?:"${escapedId}"|'${escapedId}')[^>]*>([\\s\\S]*?)<\\/\\1>`,
+    'i'
+  ).exec(html);
+  const value = match?.[2] === undefined ? undefined : stripHtml(match[2]);
+  return value === '' ? undefined : value;
+};
+
+const readTagById = (html: string, id: string): Record<string, string> | undefined => {
+  for (const match of html.matchAll(/<[a-z][\w:-]*\b[^>]*>/gi)) {
+    const attributes = parseAttributes(match[0]);
+    if (attributes.id === id) return attributes;
+  }
+  return undefined;
+};
+
+const readAmazonImage = (html: string): string | undefined => {
+  const attributes = readTagById(html, 'landingImage');
+  if (!attributes) return undefined;
+  if (attributes['data-old-hires']) return attributes['data-old-hires'];
+  if (attributes.src) return attributes.src;
+
+  const dynamicImages = attributes['data-a-dynamic-image'];
+  if (!dynamicImages) return undefined;
+  try {
+    const parsed: unknown = JSON.parse(dynamicImages);
+    if (!isObject(parsed)) return undefined;
+    return Object.keys(parsed)[0];
+  } catch {
+    return undefined;
+  }
+};
+
+const readAmazonPrice = (html: string): { price: number; currency: string } | undefined => {
+  const priceMarker = /class\s*=\s*(?:"[^"]*\bpriceToPay\b[^"]*"|'[^']*\bpriceToPay\b[^']*')/i.exec(
+    html
+  );
+  if (!priceMarker || priceMarker.index === undefined) return undefined;
+  const priceRegion = html.slice(priceMarker.index, priceMarker.index + 1_500);
+  const offscreen =
+    /<[^>]*class\s*=\s*(?:"[^"]*\ba-offscreen\b[^"]*"|'[^']*\ba-offscreen\b[^']*')[^>]*>([\s\S]*?)<\//i.exec(
+      priceRegion
+    )?.[1];
+  if (!offscreen) return undefined;
+
+  const value = stripHtml(offscreen);
+  const amount = /(?:\d{1,3}(?:[ .]\d{3})*|\d+)(?:[,.]\d{1,2})?/.exec(value)?.[0];
+  const currency = value.includes('€')
+    ? 'EUR'
+    : value.includes('£')
+      ? 'GBP'
+      : value.includes('$')
+        ? 'USD'
+        : undefined;
+  const price = parsePrice(amount);
+  return price === undefined || currency === undefined ? undefined : { price, currency };
 };
 
 const jsonLdObjects = (html: string): JsonObject[] => {
@@ -129,24 +194,34 @@ const absoluteImageUrl = (value: string | undefined, sourceUrl: URL): string | u
 
 export const extractProductFromHtml = (html: string, source: string): ExtractedProduct => {
   const sourceUrl = new URL(source);
+  const amazonProduct = identifyAmazonProductUrl(source);
   const product = selectProduct(jsonLdObjects(html), sourceUrl);
   const offer = product ? findOffer(product) : undefined;
 
-  const name = asString(product?.name) ?? readMeta(html, 'og:title');
+  const name =
+    asString(product?.name) ??
+    readMeta(html, 'og:title') ??
+    (amazonProduct
+      ? (readElementContentById(html, 'productTitle') ?? readMeta(html, 'title'))
+      : undefined);
   const productImage = product?.image;
   const imageValue =
     asString(productImage) ??
     (Array.isArray(productImage) ? asString(productImage[0]) : undefined) ??
     readMeta(html, 'og:image:secure_url') ??
-    readMeta(html, 'og:image');
-  const price = parsePrice(asString(offer?.price) ?? readMeta(html, 'og:price:amount'));
-  const currency = asString(offer?.priceCurrency) ?? readMeta(html, 'og:price:currency');
+    readMeta(html, 'og:image') ??
+    (amazonProduct ? readAmazonImage(html) : undefined);
+  const amazonPrice = amazonProduct ? readAmazonPrice(html) : undefined;
+  const price =
+    parsePrice(asString(offer?.price) ?? readMeta(html, 'og:price:amount')) ?? amazonPrice?.price;
+  const currency =
+    asString(offer?.priceCurrency) ?? readMeta(html, 'og:price:currency') ?? amazonPrice?.currency;
   const availability = parseAvailability(
     asString(offer?.availability) ?? readMeta(html, 'product:availability')
   );
   const imageUrl = absoluteImageUrl(imageValue, sourceUrl);
 
-  if (!name || !imageUrl || price === undefined || !currency) {
+  if (!name || !imageUrl || (!amazonProduct && (price === undefined || !currency))) {
     throw new ProductImportError(
       'The page did not expose a complete product name, image, price, and currency'
     );
@@ -155,8 +230,8 @@ export const extractProductFromHtml = (html: string, source: string): ExtractedP
   return {
     name: decodeHtml(name),
     imageUrl,
-    price,
-    currency: currency.toUpperCase(),
+    price: price ?? null,
+    currency: currency?.toUpperCase() ?? null,
     availability
   };
 };

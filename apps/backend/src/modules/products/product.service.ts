@@ -34,13 +34,17 @@ export class ProductService {
 
     const extracted = await this.extractor.extract(normalizedUrl);
     const checkedAt = this.now().toISOString();
+    const priceHistory =
+      extracted.price !== null && extracted.currency !== null
+        ? [{ price: extracted.price, currency: extracted.currency, checkedAt }]
+        : [];
     const product: Product = {
       id: this.createId(),
       sourceUrl: normalizedUrl,
       ...extracted,
       createdAt: checkedAt,
       lastCheckedAt: checkedAt,
-      priceHistory: [{ price: extracted.price, currency: extracted.currency, checkedAt }]
+      priceHistory
     };
     await this.repository.save(product);
     return { product, priceChanged: false, previousPrice: null };
@@ -71,19 +75,28 @@ export class ProductService {
     const extracted = await this.extractor.extract(product.sourceUrl);
     const previousPrice = product.price;
     const checkedAt = this.now().toISOString();
+    const hasExtractedPrice = extracted.price !== null && extracted.currency !== null;
+    const nextPrice = hasExtractedPrice ? extracted.price : product.price;
+    const nextCurrency = hasExtractedPrice ? extracted.currency : product.currency;
+    const priceHistory = [...product.priceHistory];
+    if (extracted.price !== null && extracted.currency !== null) {
+      priceHistory.push({ price: extracted.price, currency: extracted.currency, checkedAt });
+    }
     const updated: Product = {
       ...product,
       ...extracted,
+      price: nextPrice,
+      currency: nextCurrency,
       lastCheckedAt: checkedAt,
-      priceHistory: [
-        ...product.priceHistory,
-        { price: extracted.price, currency: extracted.currency, checkedAt }
-      ]
+      priceHistory
     };
     await this.repository.save(updated);
     return {
       product: updated,
-      priceChanged: previousPrice !== extracted.price || product.currency !== extracted.currency,
+      priceChanged:
+        previousPrice !== null &&
+        hasExtractedPrice &&
+        (previousPrice !== extracted.price || product.currency !== extracted.currency),
       previousPrice
     };
   }

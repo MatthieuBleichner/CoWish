@@ -8,7 +8,7 @@ import { UnsupportedProductUrlError } from '../src/modules/products/errors.js';
 import { FileProductRepository } from '../src/modules/products/file-product-repository.js';
 import { ProductService } from '../src/modules/products/product.service.js';
 import type { ExtractedProduct, ProductExtractor } from '../src/modules/products/types.js';
-import { normalizeProductUrl } from '../src/modules/products/url.js';
+import { identifyAmazonProductUrl, normalizeProductUrl } from '../src/modules/products/url.js';
 
 class SequenceExtractor implements ProductExtractor {
   public constructor(private readonly results: ExtractedProduct[]) {}
@@ -75,6 +75,72 @@ test('rejects missing and non-HTTPS product URLs', () => {
     () => normalizeProductUrl('http://example.com/product'),
     new UnsupportedProductUrlError('Only HTTPS product URLs are supported')
   );
+});
+
+test('recognizes Amazon product URLs by trusted host and ASIN', () => {
+  assert.deepEqual(
+    identifyAmazonProductUrl('https://www.amazon.fr/BRIO-World/dp/B003AVMUU4/ref=something'),
+    { asin: 'B003AVMUU4', host: 'www.amazon.fr' }
+  );
+  assert.deepEqual(identifyAmazonProductUrl('https://amazon.co.uk/gp/product/b003avmuu4'), {
+    asin: 'B003AVMUU4',
+    host: 'amazon.co.uk'
+  });
+  assert.equal(
+    identifyAmazonProductUrl('https://www.amazon.fr.attacker.example/dp/B003AVMUU4'),
+    undefined
+  );
+  assert.equal(identifyAmazonProductUrl('https://www.amazon.fr/not-a-product'), undefined);
+});
+
+test('imports a product without a price and preserves a known price on a partial refresh', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'cowish-products-'));
+  const extractor = new SequenceExtractor([
+    {
+      name: 'Amazon preview',
+      imageUrl: 'https://images.example/preview.jpg',
+      price: null,
+      currency: null,
+      availability: 'unknown'
+    },
+    {
+      name: 'Amazon product',
+      imageUrl: 'https://images.example/product.jpg',
+      price: 75.99,
+      currency: 'EUR',
+      availability: 'in_stock'
+    },
+    {
+      name: 'Amazon product refreshed',
+      imageUrl: 'https://images.example/refreshed.jpg',
+      price: null,
+      currency: null,
+      availability: 'unknown'
+    }
+  ]);
+  const service = new ProductService(
+    new FileProductRepository(join(directory, 'products.json')),
+    extractor,
+    () => new Date('2026-11-27T12:00:00Z'),
+    () => 'partial-product'
+  );
+
+  const imported = await service.import('https://www.amazon.fr/dp/B003AVMUU4');
+  assert.equal(imported.product.price, null);
+  assert.equal(imported.product.currency, null);
+  assert.deepEqual(imported.product.priceHistory, []);
+
+  const priced = await service.refresh(imported.product.id);
+  assert.equal(priced.product.price, 75.99);
+  assert.equal(priced.priceChanged, false);
+  assert.equal(priced.product.priceHistory.length, 1);
+
+  const partialRefresh = await service.refresh(imported.product.id);
+  assert.equal(partialRefresh.product.name, 'Amazon product refreshed');
+  assert.equal(partialRefresh.product.price, 75.99);
+  assert.equal(partialRefresh.product.currency, 'EUR');
+  assert.equal(partialRefresh.product.priceHistory.length, 1);
+  assert.equal(partialRefresh.priceChanged, false);
 });
 
 test('refreshes all imported products', async () => {

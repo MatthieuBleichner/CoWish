@@ -10,8 +10,8 @@ export interface Product {
   id: string;
   name: string;
   imageUrl: string;
-  price: number;
-  currency: string;
+  price: number | null;
+  currency: string | null;
   availability: ProductAvailability;
   sourceUrl: string;
   createdAt: string;

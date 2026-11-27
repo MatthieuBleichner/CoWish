@@ -5,8 +5,8 @@ export type { PriceObservation, Product, ProductAvailability } from '@cowish/sha
 export interface ExtractedProduct {
   name: string;
   imageUrl: string;
-  price: number;
-  currency: string;
+  price: number | null;
+  currency: string | null;
   availability: ProductAvailability;
 }
 

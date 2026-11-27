@@ -82,6 +82,7 @@ test('displays every product metadata field', async () => {
   const markup = renderToStaticMarkup(<ProductTile product={product} language="en" />);
 
   assert.match(markup, /data-testid="product-tile-product-1"/);
+  assert.match(markup, /data-out-of-stock="true"/);
   assert.match(markup, /data-testid="product-name"/);
   assert.match(markup, /data-testid="product-availability"/);
   assert.match(markup, /data-testid="product-identifier"/);

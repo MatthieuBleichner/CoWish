@@ -51,7 +51,8 @@ successful import. A refresh control displays the latest product check time and 
 refresh successes remain visible. `BrowserRouter` provides client-side navigation between the introductory page
 and `/products`. Vite proxies `/api` requests to the backend on port `3000` during local
 development; production expects the frontend and API to share an origin or equivalent reverse
-proxy. Loading, empty, and failure states are presented directly in the page.
+proxy. Loading, empty, and failure states are presented directly in the page. Products reported as
+out of stock are visually subdued while their details and source link remain available.
 
 Frontend code is organized by feature. Shared HTTP mechanics live in `src/api`, application
 composition lives in `src/app`, and product-specific API functions, components, pages, and types

@@ -20,6 +20,7 @@ interface ProductTileProps {
 
 export function ProductTile({ product, language }: ProductTileProps) {
   const { t } = useTranslation();
+  const isOutOfStock = product.availability === 'out_of_stock';
   const locale = language === 'fr' ? 'fr-FR' : 'en-GB';
   const formatPrice = (price: number, currency: string) =>
     new Intl.NumberFormat(locale, { style: 'currency', currency }).format(price);
@@ -31,13 +32,17 @@ export function ProductTile({ product, language }: ProductTileProps) {
   return (
     <Card
       data-testid={`product-tile-${product.id}`}
+      data-out-of-stock={isOutOfStock}
       component="article"
       variant="outlined"
       sx={{
         height: '100%',
         overflow: 'hidden',
         borderRadius: 3,
-        boxShadow: '0 18px 55px rgb(62 52 45 / 7%)'
+        boxShadow: '0 18px 55px rgb(62 52 45 / 7%)',
+        filter: isOutOfStock ? 'grayscale(1)' : undefined,
+        opacity: isOutOfStock ? 0.3 : 1,
+        transition: 'filter 180ms ease, opacity 180ms ease'
       }}
     >
       <Box sx={{ height: { xs: 235, sm: 300 }, position: 'relative', bgcolor: '#eee9df' }}>

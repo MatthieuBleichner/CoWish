@@ -1,15 +1,12 @@
-import Accordion from '@mui/material/Accordion';
-import AccordionDetails from '@mui/material/AccordionDetails';
-import AccordionSummary from '@mui/material/AccordionSummary';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import CardMedia from '@mui/material/CardMedia';
 import Chip from '@mui/material/Chip';
-import Divider from '@mui/material/Divider';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import TrendingDownIcon from '@mui/icons-material/TrendingDown';
 import type { Product } from '@cowish/shared';
 import { useTranslation } from 'react-i18next';
 
@@ -21,6 +18,13 @@ interface ProductTileProps {
 export function ProductTile({ product, language }: ProductTileProps) {
   const { t } = useTranslation();
   const isOutOfStock = product.availability === 'out_of_stock';
+  const latestPrice = product.priceHistory.at(-1);
+  const previousPrice = product.priceHistory.at(-2);
+  const hasPriceDecreased =
+    latestPrice !== undefined &&
+    previousPrice !== undefined &&
+    latestPrice.currency === previousPrice.currency &&
+    latestPrice.price < previousPrice.price;
   const locale = language === 'fr' ? 'fr-FR' : 'en-GB';
   const formatPrice = (price: number, currency: string) =>
     new Intl.NumberFormat(locale, { style: 'currency', currency }).format(price);
@@ -36,30 +40,50 @@ export function ProductTile({ product, language }: ProductTileProps) {
       component="article"
       variant="outlined"
       sx={{
+        display: 'flex',
+        flexDirection: 'column',
         height: '100%',
         overflow: 'hidden',
-        borderRadius: 3,
-        boxShadow: '0 18px 55px rgb(62 52 45 / 7%)',
+        borderRadius: 2.5,
+        boxShadow: '0 12px 36px rgb(62 52 45 / 7%)',
         filter: isOutOfStock ? 'grayscale(1)' : undefined,
         opacity: isOutOfStock ? 0.3 : 1,
         transition: 'filter 180ms ease, opacity 180ms ease'
       }}
     >
-      <Box sx={{ height: { xs: 235, sm: 300 }, position: 'relative', bgcolor: '#eee9df' }}>
+      <Box sx={{ height: { xs: 210, sm: 220 }, position: 'relative', bgcolor: '#eee9df' }}>
         <CardMedia
           component="img"
           image={product.imageUrl}
           alt=""
           sx={{ height: '100%', objectFit: 'cover' }}
         />
+        {hasPriceDecreased ? (
+          <Chip
+            data-testid="product-price-drop"
+            icon={<TrendingDownIcon />}
+            label={t('products.priceDrop')}
+            size="small"
+            sx={{
+              position: 'absolute',
+              top: 12,
+              left: 12,
+              bgcolor: 'primary.main',
+              color: 'common.white',
+              fontWeight: 700,
+              boxShadow: '0 5px 20px rgb(40 35 32 / 16%)',
+              '& .MuiChip-icon': { color: 'inherit' }
+            }}
+          />
+        ) : null}
         <Chip
           data-testid="product-availability"
           label={t(`products.availability.${product.availability}`)}
           size="small"
           sx={{
             position: 'absolute',
-            top: 18,
-            right: 18,
+            top: 12,
+            right: 12,
             bgcolor: 'rgba(255, 255, 255, 0.92)',
             fontWeight: 700,
             boxShadow: '0 5px 20px rgb(40 35 32 / 10%)'
@@ -67,17 +91,21 @@ export function ProductTile({ product, language }: ProductTileProps) {
         />
       </Box>
 
-      <CardContent sx={{ p: { xs: 2.75, sm: 3.5 }, '&:last-child': { pb: 3.5 } }}>
+      <CardContent
+        sx={{ display: 'flex', flex: 1, flexDirection: 'column', p: 2, '&:last-child': { pb: 2 } }}
+      >
         <Stack
-          direction={{ xs: 'column', sm: 'row' }}
-          spacing={1}
+          direction="row"
+          spacing={1.5}
           sx={{ alignItems: 'flex-start', justifyContent: 'space-between' }}
         >
           <Typography
             data-testid="product-name"
             component="h2"
-            variant="h5"
-            sx={{ fontWeight: 700 }}
+            variant="h6"
+            title={product.name}
+            noWrap
+            sx={{ minWidth: 0, fontWeight: 700, lineHeight: 1.25 }}
           >
             {product.name}
           </Typography>
@@ -86,74 +114,21 @@ export function ProductTile({ product, language }: ProductTileProps) {
           </Typography>
         </Stack>
 
-        <Stack
-          component="dl"
-          spacing={1}
-          divider={<Divider flexItem />}
-          sx={{ my: 3, py: 1, borderBlock: 1, borderColor: 'divider' }}
-        >
-          {[
-            [t('products.added'), formatDate(product.createdAt)],
-            [t('products.lastChecked'), formatDate(product.lastCheckedAt)],
-            [t('products.identifier'), product.id]
-          ].map(([label, value], index) => (
-            <Stack
-              component="div"
-              key={label}
-              direction="row"
-              spacing={2}
-              sx={{ py: 0.5, justifyContent: 'space-between' }}
-            >
-              <Typography component="dt" variant="caption" color="text.secondary">
-                {label}
-              </Typography>
-              <Typography
-                data-testid={index === 2 ? 'product-identifier' : undefined}
-                component="dd"
-                variant="caption"
-                sx={{ m: 0, overflowWrap: 'anywhere', fontWeight: 600, textAlign: 'right' }}
-              >
-                {value}
-              </Typography>
-            </Stack>
-          ))}
-        </Stack>
-
-        <Accordion
-          data-testid="product-price-history"
-          disableGutters
-          elevation={0}
-          sx={{ '&::before': { display: 'none' } }}
-        >
-          <AccordionSummary sx={{ minHeight: 40, px: 0 }}>
-            <Typography variant="body2" sx={{ fontWeight: 700 }}>
-              {t('products.priceHistory', { count: product.priceHistory.length })}
+        <Stack component="dl" sx={{ my: 1.25, py: 0.35, borderBlock: 1, borderColor: 'divider' }}>
+          <Stack
+            component="div"
+            direction="row"
+            spacing={1.5}
+            sx={{ py: 0.2, justifyContent: 'space-between' }}
+          >
+            <Typography component="dt" variant="caption" color="text.secondary">
+              {t('products.added')}
             </Typography>
-          </AccordionSummary>
-          <AccordionDetails sx={{ maxHeight: 190, overflowY: 'auto', px: 0, pt: 0 }}>
-            <Stack divider={<Divider flexItem />}>
-              {product.priceHistory
-                .slice()
-                .reverse()
-                .map((observation, index) => (
-                  <Stack
-                    data-testid="product-price-observation"
-                    key={`${observation.checkedAt}-${index}`}
-                    direction="row"
-                    spacing={2}
-                    sx={{ py: 1, justifyContent: 'space-between' }}
-                  >
-                    <Typography variant="caption" color="text.secondary">
-                      {formatDate(observation.checkedAt)}
-                    </Typography>
-                    <Typography variant="caption" sx={{ fontWeight: 700 }}>
-                      {formatPrice(observation.price, observation.currency)}
-                    </Typography>
-                  </Stack>
-                ))}
-            </Stack>
-          </AccordionDetails>
-        </Accordion>
+            <Typography component="dd" variant="caption" sx={{ m: 0, fontWeight: 600 }}>
+              {formatDate(product.createdAt)}
+            </Typography>
+          </Stack>
+        </Stack>
 
         <Button
           data-testid="product-source-link"
@@ -162,7 +137,7 @@ export function ProductTile({ product, language }: ProductTileProps) {
           target="_blank"
           rel="noreferrer"
           variant="text"
-          sx={{ mt: 2, px: 0 }}
+          sx={{ mt: 'auto', px: 0, pt: 0.75, alignSelf: 'flex-start' }}
         >
           {t('products.viewSource')}
           <Box component="span" sx={{ ml: 1 }}>

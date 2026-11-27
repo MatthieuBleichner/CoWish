@@ -52,7 +52,13 @@ refresh successes remain visible. `BrowserRouter` provides client-side navigatio
 and `/products`. Vite proxies `/api` requests to the backend on port `3000` during local
 development; production expects the frontend and API to share an origin or equivalent reverse
 proxy. Loading, empty, and failure states are presented directly in the page. Products reported as
-out of stock are visually subdued while their details and source link remain available.
+out of stock are visually subdued while their details and source link remain available. When the
+two latest observations use the same currency and the newer price is lower, the product image
+shows a price-drop badge. The product collection uses a compact responsive grid: one column on
+mobile, two on tablet-sized screens, and three on large screens. Tiles omit technical identifiers,
+the latest check date, and detailed price history to keep comparisons focused on useful product
+information. Product names stay on one truncated line, and source links align to the bottom of
+equal-height tiles.
 
 Frontend code is organized by feature. Shared HTTP mechanics live in `src/api`, application
 composition lives in `src/app`, and product-specific API functions, components, pages, and types

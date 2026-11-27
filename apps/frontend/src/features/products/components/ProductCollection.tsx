@@ -29,9 +29,9 @@ export function ProductCollection({ products, language }: ProductCollectionProps
   }
 
   return (
-    <Grid container spacing={3.5}>
+    <Grid container spacing={{ xs: 2, md: 2.5 }} data-testid="products-grid">
       {products.map(product => (
-        <Grid key={product.id} size={{ xs: 12, md: 6 }}>
+        <Grid key={product.id} size={{ xs: 12, sm: 6, lg: 4 }}>
           <ProductTile product={product} language={language} />
         </Grid>
       ))}

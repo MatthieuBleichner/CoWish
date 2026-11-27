@@ -39,10 +39,7 @@ export const en = {
       error: 'This product could not be imported. Check the URL and try again.'
     },
     added: 'Added',
-    lastChecked: 'Last checked',
-    identifier: 'Product ID',
-    priceHistory_one: '{{count}} price observation',
-    priceHistory_other: '{{count}} price observations',
+    priceDrop: 'Price dropped',
     viewSource: 'View original product',
     availability: {
       in_stock: 'In stock',

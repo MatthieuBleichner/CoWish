@@ -62,7 +62,7 @@ test('renders the product library at /products', async () => {
   assert.match(markup, /href="\/"/);
 });
 
-test('displays every product metadata field', async () => {
+test('displays useful product information without technical metadata', async () => {
   await i18n.changeLanguage('en');
   const product: Product = {
     id: 'product-1',
@@ -84,11 +84,16 @@ test('displays every product metadata field', async () => {
   assert.match(markup, /data-testid="product-tile-product-1"/);
   assert.match(markup, /data-out-of-stock="true"/);
   assert.match(markup, /data-testid="product-name"/);
+  assert.match(markup, /title="Tilda rug"/);
+  assert.match(markup, /text-overflow:ellipsis/);
   assert.match(markup, /data-testid="product-availability"/);
-  assert.match(markup, /data-testid="product-identifier"/);
-  assert.match(markup, /data-testid="product-price-history"/);
-  assert.equal(markup.match(/data-testid="product-price-observation"/g)?.length, 2);
+  assert.doesNotMatch(markup, /Last checked/);
+  assert.doesNotMatch(markup, /Product ID/);
+  assert.doesNotMatch(markup, /Price history/);
+  assert.match(markup, /data-testid="product-price-drop"/);
+  assert.match(markup, /Price dropped/);
   assert.match(markup, /data-testid="product-source-link"/);
+  assert.match(markup, /margin-top:auto/);
 });
 
 test('shows the latest refresh time and a refresh button', async () => {
@@ -118,4 +123,26 @@ test('shows a dedicated empty-products state', async () => {
   await i18n.changeLanguage('en');
   const markup = renderToStaticMarkup(<ProductCollection products={[]} language="en" />);
   assert.match(markup, /data-testid="products-empty-state"/);
+});
+
+test('uses the compact responsive grid for products', async () => {
+  await i18n.changeLanguage('en');
+  const product: Product = {
+    id: 'product-1',
+    name: 'Compact rug',
+    imageUrl: 'https://images.example/compact.jpg',
+    price: 149,
+    currency: 'EUR',
+    availability: 'in_stock',
+    sourceUrl: 'https://shop.example/products/compact',
+    createdAt: '2026-11-24T10:00:00Z',
+    lastCheckedAt: '2026-11-25T10:00:00Z',
+    priceHistory: []
+  };
+
+  const markup = renderToStaticMarkup(<ProductCollection products={[product]} language="en" />);
+
+  assert.match(markup, /data-testid="products-grid"/);
+  assert.match(markup, /MuiGrid-grid-sm-6/);
+  assert.match(markup, /MuiGrid-grid-lg-4/);
 });

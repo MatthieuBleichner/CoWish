@@ -40,10 +40,7 @@ export const fr = {
       error: 'Impossible d’importer ce produit. Vérifiez l’URL et réessayez.'
     },
     added: 'Ajouté',
-    lastChecked: 'Dernière vérification',
-    identifier: 'ID du produit',
-    priceHistory_one: '{{count}} relevé de prix',
-    priceHistory_other: '{{count}} relevés de prix',
+    priceDrop: 'Prix en baisse',
     viewSource: 'Voir le produit original',
     availability: {
       in_stock: 'En stock',

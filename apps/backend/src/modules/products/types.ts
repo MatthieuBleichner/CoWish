@@ -20,6 +20,15 @@ export interface ProductExtractor {
   extract(sourceUrl: string): Promise<ExtractedProduct>;
 }
 
+export interface FailedProductImport {
+  sourceUrl: string;
+  failedAt: string;
+}
+
+export interface FailedProductImportRepository {
+  record(failure: FailedProductImport): Promise<void>;
+}
+
 export interface ProductRepository {
   list(): Promise<Product[]>;
   findById(id: string): Promise<Product | undefined>;

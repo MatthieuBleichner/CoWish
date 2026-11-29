@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 
 import { UnsupportedProductUrlError } from '../src/modules/products/errors.js';
+import { FileFailedProductImportRepository } from '../src/modules/products/file-failed-import-repository.js';
 import { FileProductRepository } from '../src/modules/products/file-product-repository.js';
 import { ProductService } from '../src/modules/products/product.service.js';
 import type { ExtractedProduct, ProductExtractor } from '../src/modules/products/types.js';
@@ -91,6 +92,38 @@ test('recognizes Amazon product URLs by trusted host and ASIN', () => {
     undefined
   );
   assert.equal(identifyAmazonProductUrl('https://www.amazon.fr/not-a-product'), undefined);
+});
+
+test('records a normalized URL when a product import fails', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'cowish-products-'));
+  const failedImportPath = join(directory, 'failed-product-imports.json');
+  const expectedError = new Error('Source blocked the import');
+  const service = new ProductService(
+    new FileProductRepository(join(directory, 'products.json')),
+    { extract: async () => Promise.reject(expectedError) },
+    () => new Date('2026-11-27T15:00:00Z'),
+    () => 'unused-product-id',
+    new FileFailedProductImportRepository(failedImportPath)
+  );
+
+  await assert.rejects(
+    service.import('https://shop.example/product?tracking=removed&variant=blue'),
+    expectedError
+  );
+
+  const persisted = JSON.parse(await readFile(failedImportPath, 'utf8')) as {
+    version: number;
+    failures: Array<{ sourceUrl: string; failedAt: string }>;
+  };
+  assert.deepEqual(persisted, {
+    version: 1,
+    failures: [
+      {
+        sourceUrl: 'https://shop.example/product?variant=blue',
+        failedAt: '2026-11-27T15:00:00.000Z'
+      }
+    ]
+  });
 });
 
 test('imports a product without a price and preserves a known price on a partial refresh', async () => {

@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto';
 
 import { ProductNotFoundError } from './errors.js';
+import { FileFailedProductImportRepository } from './file-failed-import-repository.js';
 import { FileProductRepository } from './file-product-repository.js';
 import { HttpProductExtractor } from './product-extractor.js';
 import type {
   Product,
   ProductExtractor,
+  FailedProductImportRepository,
   ProductRefreshResult,
   ProductRepository
 } from './types.js';
@@ -20,7 +22,10 @@ export class ProductService {
     private readonly repository: ProductRepository,
     private readonly extractor: ProductExtractor,
     private readonly now: () => Date = () => new Date(),
-    private readonly createId: () => string = randomUUID
+    private readonly createId: () => string = randomUUID,
+    private readonly failedImports: FailedProductImportRepository = {
+      record: async () => undefined
+    }
   ) {}
 
   public list(): Promise<Product[]> {
@@ -29,25 +34,32 @@ export class ProductService {
 
   public async import(sourceUrl: string): Promise<ProductRefreshResult> {
     const normalizedUrl = normalizeProductUrl(sourceUrl);
-    const existing = await this.repository.findBySourceUrl(normalizedUrl);
-    if (existing) return this.refreshProduct(existing);
+    try {
+      const existing = await this.repository.findBySourceUrl(normalizedUrl);
+      if (existing) return await this.refreshProduct(existing);
 
-    const extracted = await this.extractor.extract(normalizedUrl);
-    const checkedAt = this.now().toISOString();
-    const priceHistory =
-      extracted.price !== null && extracted.currency !== null
-        ? [{ price: extracted.price, currency: extracted.currency, checkedAt }]
-        : [];
-    const product: Product = {
-      id: this.createId(),
-      sourceUrl: normalizedUrl,
-      ...extracted,
-      createdAt: checkedAt,
-      lastCheckedAt: checkedAt,
-      priceHistory
-    };
-    await this.repository.save(product);
-    return { product, priceChanged: false, previousPrice: null };
+      const extracted = await this.extractor.extract(normalizedUrl);
+      const checkedAt = this.now().toISOString();
+      const priceHistory =
+        extracted.price !== null && extracted.currency !== null
+          ? [{ price: extracted.price, currency: extracted.currency, checkedAt }]
+          : [];
+      const product: Product = {
+        id: this.createId(),
+        sourceUrl: normalizedUrl,
+        ...extracted,
+        createdAt: checkedAt,
+        lastCheckedAt: checkedAt,
+        priceHistory
+      };
+      await this.repository.save(product);
+      return { product, priceChanged: false, previousPrice: null };
+    } catch (error) {
+      await this.failedImports
+        .record({ sourceUrl: normalizedUrl, failedAt: this.now().toISOString() })
+        .catch(() => undefined);
+      throw error;
+    }
   }
 
   public async refresh(id: string): Promise<ProductRefreshResult> {
@@ -104,5 +116,10 @@ export class ProductService {
 
 export const productService = new ProductService(
   new FileProductRepository(process.env.PRODUCT_STORE_PATH ?? 'data/products.json'),
-  new HttpProductExtractor()
+  new HttpProductExtractor(),
+  () => new Date(),
+  randomUUID,
+  new FileFailedProductImportRepository(
+    process.env.FAILED_IMPORT_STORE_PATH ?? 'data/failed-product-imports.json'
+  )
 );

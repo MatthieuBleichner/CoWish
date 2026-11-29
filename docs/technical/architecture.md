@@ -141,6 +141,12 @@ replace the file atomically. This is intentionally local, single-process persist
 database choice or a production storage design. The repository interface keeps that temporary
 choice outside the import behavior.
 
+Failed import attempts for valid HTTPS product URLs are appended to
+`data/failed-product-imports.json` by default. Each entry contains the normalized URL and failure
+time; tracking parameters and internal error details are not retained. The journal uses serialized,
+atomic file replacement and can be relocated with `FAILED_IMPORT_STORE_PATH`. Invalid URLs rejected
+before normalization and background refresh failures are not recorded.
+
 ## Quality and compilation
 
 The `tsconfig.base.json` file enforces, among other settings:

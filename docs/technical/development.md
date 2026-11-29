@@ -73,10 +73,11 @@ render components to static markup using React's server renderer.
 
 The only variable currently recognized is:
 
-| Variable             | Required | Default              | Description                   |
-| -------------------- | -------- | -------------------- | ----------------------------- |
-| `PORT`               | No       | `3000`               | Backend HTTP port             |
-| `PRODUCT_STORE_PATH` | No       | `data/products.json` | Local JSON product store path |
+| Variable                   | Required | Default                            | Description                        |
+| -------------------------- | -------- | ---------------------------------- | ---------------------------------- |
+| `PORT`                     | No       | `3000`                             | Backend HTTP port                  |
+| `PRODUCT_STORE_PATH`       | No       | `data/products.json`               | Local JSON product store path      |
+| `FAILED_IMPORT_STORE_PATH` | No       | `data/failed-product-imports.json` | Failed product import journal path |
 
 When adding a variable, document its behavior and add a placeholder value to `.env.example`.
 Never include a real secret there.

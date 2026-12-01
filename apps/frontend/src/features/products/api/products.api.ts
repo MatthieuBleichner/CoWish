@@ -1,6 +1,12 @@
 import { getJson, postJson } from '../../../api/client';
 import { queryOptions } from '@tanstack/react-query';
-import type { PriceObservation, Product } from '@cowish/shared';
+import type {
+  PriceObservation,
+  Product,
+  ProductComment,
+  ProductVote,
+  ProductVoteValue
+} from '@cowish/shared';
 
 const isString = (value: unknown): value is string => typeof value === 'string';
 
@@ -11,6 +17,28 @@ const isPriceObservation = (value: unknown): value is PriceObservation => {
     typeof observation.price === 'number' &&
     isString(observation.currency) &&
     isString(observation.checkedAt)
+  );
+};
+
+const isProductVote = (value: unknown): value is ProductVote => {
+  if (!value || typeof value !== 'object') return false;
+  const vote = value as Record<string, unknown>;
+  return (
+    isString(vote.id) &&
+    isString(vote.author) &&
+    (vote.value === 'up' || vote.value === 'down') &&
+    isString(vote.createdAt)
+  );
+};
+
+const isProductComment = (value: unknown): value is ProductComment => {
+  if (!value || typeof value !== 'object') return false;
+  const comment = value as Record<string, unknown>;
+  return (
+    isString(comment.id) &&
+    isString(comment.author) &&
+    isString(comment.message) &&
+    isString(comment.createdAt)
   );
 };
 
@@ -32,7 +60,11 @@ const isProduct = (value: unknown): value is Product => {
     isString(product.createdAt) &&
     isString(product.lastCheckedAt) &&
     Array.isArray(product.priceHistory) &&
-    product.priceHistory.every(isPriceObservation)
+    product.priceHistory.every(isPriceObservation) &&
+    Array.isArray(product.votes) &&
+    product.votes.every(isProductVote) &&
+    Array.isArray(product.comments) &&
+    product.comments.every(isProductComment)
   );
 };
 
@@ -44,6 +76,31 @@ export async function fetchProducts(signal?: AbortSignal): Promise<Product[]> {
     throw new Error('Invalid products response');
   }
   return products;
+}
+
+async function postProduct(path: string, body: unknown): Promise<Product> {
+  const response = await postJson(path, body);
+  if (!isProduct(response)) throw new Error('Invalid product response');
+  return response;
+}
+
+export function voteOnProduct(
+  productId: string,
+  author: string,
+  value: ProductVoteValue
+): Promise<Product> {
+  return postProduct(`/api/products/${encodeURIComponent(productId)}/votes`, { author, value });
+}
+
+export function commentOnProduct(
+  productId: string,
+  author: string,
+  message: string
+): Promise<Product> {
+  return postProduct(`/api/products/${encodeURIComponent(productId)}/comments`, {
+    author,
+    message
+  });
 }
 
 export async function importProduct(url: string): Promise<Product> {

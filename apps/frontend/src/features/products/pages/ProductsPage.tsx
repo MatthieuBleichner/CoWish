@@ -12,7 +12,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { importProduct, productsQueryOptions, refreshProducts } from '../api/products.api';
+import {
+  commentOnProduct,
+  importProduct,
+  productsQueryOptions,
+  refreshProducts,
+  voteOnProduct
+} from '../api/products.api';
+import type { ProductVoteValue } from '@cowish/shared';
 import { ProductCollection } from '../components/ProductCollection';
 
 const ArrowIcon = () => (
@@ -42,6 +49,7 @@ export function ProductsPage() {
   const language = i18n.resolvedLanguage === 'fr' ? 'fr' : 'en';
   const queryClient = useQueryClient();
   const [productUrl, setProductUrl] = useState('');
+  const [author, setAuthor] = useState('');
   const productsQuery = useQuery(productsQueryOptions());
   const importMutation = useMutation({
     mutationFn: importProduct,
@@ -55,6 +63,22 @@ export function ProductsPage() {
     onSettled: async () => {
       await queryClient.invalidateQueries({ queryKey: ['products'] });
     }
+  });
+  const voteMutation = useMutation({
+    mutationFn: ({ productId, value }: { productId: string; value: ProductVoteValue }) =>
+      voteOnProduct(productId, author.trim(), value),
+    onSuccess: product =>
+      queryClient.setQueryData(['products'], (products: typeof productsQuery.data) =>
+        products?.map(item => (item.id === product.id ? product : item))
+      )
+  });
+  const commentMutation = useMutation({
+    mutationFn: ({ productId, message }: { productId: string; message: string }) =>
+      commentOnProduct(productId, author.trim(), message),
+    onSuccess: product =>
+      queryClient.setQueryData(['products'], (products: typeof productsQuery.data) =>
+        products?.map(item => (item.id === product.id ? product : item))
+      )
   });
 
   const lastRefresh = productsQuery.data?.reduce<string | undefined>(
@@ -228,6 +252,19 @@ export function ProductsPage() {
           </Alert>
         ) : null}
 
+        {!productsQuery.isPending && !productsQuery.isError && productsQuery.data.length > 0 ? (
+          <TextField
+            data-testid="product-author-input"
+            label={t('products.author.label')}
+            value={author}
+            onChange={event => setAuthor(event.target.value)}
+            helperText={t('products.author.hint')}
+            slotProps={{ htmlInput: { maxLength: 80 } }}
+            sx={{ mb: 3, maxWidth: 360 }}
+            fullWidth
+          />
+        ) : null}
+
         {productsQuery.isError ? (
           <Alert
             severity="error"
@@ -256,7 +293,15 @@ export function ProductsPage() {
             </Stack>
           </Paper>
         ) : (
-          <ProductCollection products={productsQuery.data} language={language} />
+          <ProductCollection
+            products={productsQuery.data}
+            language={language}
+            author={author.trim()}
+            onVote={(productId, value) => voteMutation.mutate({ productId, value })}
+            onComment={async (productId, message) => {
+              await commentMutation.mutateAsync({ productId, message });
+            }}
+          />
         )}
       </Container>
     </Box>

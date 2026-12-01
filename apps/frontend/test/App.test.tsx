@@ -77,6 +77,15 @@ test('displays useful product information without technical metadata', async () 
     priceHistory: [
       { price: 284.25, currency: 'EUR', checkedAt: '2026-11-24T10:00:00Z' },
       { price: 269, currency: 'EUR', checkedAt: '2026-11-25T10:00:00Z' }
+    ],
+    votes: [{ id: 'vote-1', author: 'Alex', value: 'up', createdAt: '2026-11-25T11:00:00Z' }],
+    comments: [
+      {
+        id: 'comment-1',
+        author: 'Alex',
+        message: 'This one fits the room.',
+        createdAt: '2026-11-25T11:05:00Z'
+      }
     ]
   };
   const markup = renderToStaticMarkup(<ProductTile product={product} language="en" />);
@@ -94,6 +103,8 @@ test('displays useful product information without technical metadata', async () 
   assert.match(markup, /Price dropped/);
   assert.match(markup, /data-testid="product-source-link"/);
   assert.match(markup, /margin-top:auto/);
+  assert.match(markup, /This one fits the room/);
+  assert.match(markup, /data-testid="product-vote-up"/);
 });
 
 test('shows the latest refresh time and a refresh button', async () => {
@@ -108,7 +119,9 @@ test('shows the latest refresh time and a refresh button', async () => {
     sourceUrl: 'https://shop.example/products/tilda',
     createdAt: '2026-11-24T10:00:00Z',
     lastCheckedAt: '2026-11-25T10:42:00Z',
-    priceHistory: []
+    priceHistory: [],
+    votes: [],
+    comments: []
   };
 
   const markup = renderApp('/products', [product]);
@@ -131,7 +144,9 @@ test('shows a clear fallback when an imported product has no price', async () =>
     sourceUrl: 'https://www.amazon.fr/dp/B003AVMUU4',
     createdAt: '2026-11-27T10:00:00Z',
     lastCheckedAt: '2026-11-27T10:00:00Z',
-    priceHistory: []
+    priceHistory: [],
+    votes: [],
+    comments: []
   };
 
   const markup = renderToStaticMarkup(<ProductTile product={product} language="en" />);
@@ -157,7 +172,9 @@ test('uses the compact responsive grid for products', async () => {
     sourceUrl: 'https://shop.example/products/compact',
     createdAt: '2026-11-24T10:00:00Z',
     lastCheckedAt: '2026-11-25T10:00:00Z',
-    priceHistory: []
+    priceHistory: [],
+    votes: [],
+    comments: []
   };
 
   const markup = renderToStaticMarkup(<ProductCollection products={[product]} language="en" />);

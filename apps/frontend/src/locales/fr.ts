@@ -43,6 +43,19 @@ export const fr = {
     priceUnavailable: 'Prix indisponible',
     priceDrop: 'Prix en baisse',
     viewSource: 'Voir le produit original',
+    author: {
+      label: 'Votre nom',
+      hint: 'Votre nom apparaît à côté de vos votes et commentaires.'
+    },
+    votes: {
+      label: 'Votes sur le produit',
+      up: 'Pouce vers le haut',
+      down: 'Pouce vers le bas'
+    },
+    comments: {
+      label: 'Ajouter un commentaire',
+      submit: 'Publier'
+    },
     availability: {
       in_stock: 'En stock',
       out_of_stock: 'Rupture de stock',

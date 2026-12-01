@@ -1,5 +1,7 @@
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import IconButton from '@mui/material/IconButton';
+import TextField from '@mui/material/TextField';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import CardMedia from '@mui/material/CardMedia';
@@ -7,16 +9,30 @@ import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import TrendingDownIcon from '@mui/icons-material/TrendingDown';
-import type { Product } from '@cowish/shared';
+import ThumbDownAltOutlinedIcon from '@mui/icons-material/ThumbDownAltOutlined';
+import ThumbUpAltOutlinedIcon from '@mui/icons-material/ThumbUpAltOutlined';
+import type { Product, ProductVoteValue } from '@cowish/shared';
+import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface ProductTileProps {
   product: Product;
   language: 'en' | 'fr';
+  author?: string;
+  onVote?: (value: ProductVoteValue) => void;
+  onComment?: (message: string) => Promise<void>;
 }
 
-export function ProductTile({ product, language }: ProductTileProps) {
+export function ProductTile({
+  product,
+  language,
+  author = '',
+  onVote = () => undefined,
+  onComment = async () => undefined
+}: ProductTileProps) {
   const { t } = useTranslation();
+  const [comment, setComment] = useState('');
+  const [isCommenting, setIsCommenting] = useState(false);
   const isOutOfStock = product.availability === 'out_of_stock';
   const latestPrice = product.priceHistory.at(-1);
   const previousPrice = product.priceHistory.at(-2);
@@ -32,6 +48,21 @@ export function ProductTile({ product, language }: ProductTileProps) {
     new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(
       new Date(date)
     );
+  const currentVote = product.votes.find(vote => vote.author === author)?.value;
+  const upVotes = product.votes.filter(vote => vote.value === 'up').length;
+  const downVotes = product.votes.filter(vote => vote.value === 'down').length;
+  const handleComment = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const message = comment.trim();
+    if (!author.trim() || !message) return;
+    setIsCommenting(true);
+    try {
+      await onComment(message);
+      setComment('');
+    } finally {
+      setIsCommenting(false);
+    }
+  };
 
   return (
     <Card
@@ -130,6 +161,71 @@ export function ProductTile({ product, language }: ProductTileProps) {
               {formatDate(product.createdAt)}
             </Typography>
           </Stack>
+        </Stack>
+
+        <Stack
+          direction="row"
+          spacing={0.75}
+          sx={{ alignItems: 'center', my: 1 }}
+          aria-label={t('products.votes.label')}
+        >
+          <IconButton
+            data-testid="product-vote-up"
+            size="small"
+            color={currentVote === 'up' ? 'primary' : 'default'}
+            disabled={!author.trim()}
+            aria-label={t('products.votes.up')}
+            aria-pressed={currentVote === 'up'}
+            onClick={() => onVote('up')}
+          >
+            <ThumbUpAltOutlinedIcon fontSize="small" />
+          </IconButton>
+          <Typography variant="body2">{upVotes}</Typography>
+          <IconButton
+            data-testid="product-vote-down"
+            size="small"
+            color={currentVote === 'down' ? 'primary' : 'default'}
+            disabled={!author.trim()}
+            aria-label={t('products.votes.down')}
+            aria-pressed={currentVote === 'down'}
+            onClick={() => onVote('down')}
+          >
+            <ThumbDownAltOutlinedIcon fontSize="small" />
+          </IconButton>
+          <Typography variant="body2">{downVotes}</Typography>
+        </Stack>
+
+        <Stack spacing={1} sx={{ mb: 1.5 }} data-testid="product-comments">
+          {product.comments.map(item => (
+            <Box key={item.id} sx={{ bgcolor: 'background.default', borderRadius: 1.5, p: 1 }}>
+              <Typography variant="caption" sx={{ fontWeight: 700 }}>
+                {item.author}
+              </Typography>
+              <Typography variant="body2">{item.message}</Typography>
+            </Box>
+          ))}
+          <Box component="form" onSubmit={handleComment}>
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
+              <TextField
+                size="small"
+                fullWidth
+                multiline
+                maxRows={3}
+                value={comment}
+                label={t('products.comments.label')}
+                disabled={!author.trim() || isCommenting}
+                onChange={event => setComment(event.target.value)}
+                slotProps={{ htmlInput: { maxLength: 1000 } }}
+              />
+              <Button
+                type="submit"
+                variant="outlined"
+                disabled={!author.trim() || !comment.trim() || isCommenting}
+              >
+                {t('products.comments.submit')}
+              </Button>
+            </Stack>
+          </Box>
         </Stack>
 
         <Button

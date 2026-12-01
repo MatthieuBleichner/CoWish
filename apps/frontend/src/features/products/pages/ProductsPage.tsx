@@ -44,12 +44,13 @@ const RefreshIcon = () => (
   </Box>
 );
 
+const CURRENT_AUTHOR = 'Matthieu';
+
 export function ProductsPage() {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage === 'fr' ? 'fr' : 'en';
   const queryClient = useQueryClient();
   const [productUrl, setProductUrl] = useState('');
-  const [author, setAuthor] = useState('');
   const productsQuery = useQuery(productsQueryOptions());
   const importMutation = useMutation({
     mutationFn: importProduct,
@@ -66,7 +67,7 @@ export function ProductsPage() {
   });
   const voteMutation = useMutation({
     mutationFn: ({ productId, value }: { productId: string; value: ProductVoteValue }) =>
-      voteOnProduct(productId, author.trim(), value),
+      voteOnProduct(productId, CURRENT_AUTHOR, value),
     onSuccess: product =>
       queryClient.setQueryData(['products'], (products: typeof productsQuery.data) =>
         products?.map(item => (item.id === product.id ? product : item))
@@ -74,7 +75,7 @@ export function ProductsPage() {
   });
   const commentMutation = useMutation({
     mutationFn: ({ productId, message }: { productId: string; message: string }) =>
-      commentOnProduct(productId, author.trim(), message),
+      commentOnProduct(productId, CURRENT_AUTHOR, message),
     onSuccess: product =>
       queryClient.setQueryData(['products'], (products: typeof productsQuery.data) =>
         products?.map(item => (item.id === product.id ? product : item))
@@ -252,19 +253,6 @@ export function ProductsPage() {
           </Alert>
         ) : null}
 
-        {!productsQuery.isPending && !productsQuery.isError && productsQuery.data.length > 0 ? (
-          <TextField
-            data-testid="product-author-input"
-            label={t('products.author.label')}
-            value={author}
-            onChange={event => setAuthor(event.target.value)}
-            helperText={t('products.author.hint')}
-            slotProps={{ htmlInput: { maxLength: 80 } }}
-            sx={{ mb: 3, maxWidth: 360 }}
-            fullWidth
-          />
-        ) : null}
-
         {productsQuery.isError ? (
           <Alert
             severity="error"
@@ -296,7 +284,7 @@ export function ProductsPage() {
           <ProductCollection
             products={productsQuery.data}
             language={language}
-            author={author.trim()}
+            author={CURRENT_AUTHOR}
             onVote={(productId, value) => voteMutation.mutate({ productId, value })}
             onComment={async (productId, message) => {
               await commentMutation.mutateAsync({ productId, message });

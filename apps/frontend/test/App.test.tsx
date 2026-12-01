@@ -130,6 +130,9 @@ test('shows the latest refresh time and a refresh button', async () => {
   assert.match(markup, /data-testid="products-refresh-button"/);
   assert.match(markup, /Last refreshed on .*2026/);
   assert.match(markup, /Refresh products/);
+  assert.doesNotMatch(markup, /product-author-input/);
+  assert.match(markup, /data-testid="product-vote-up"/);
+  assert.doesNotMatch(markup, /data-testid="product-vote-up"[^>]*disabled/);
 });
 
 test('shows a clear fallback when an imported product has no price', async () => {

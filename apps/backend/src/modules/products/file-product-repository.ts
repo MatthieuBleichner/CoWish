@@ -20,7 +20,7 @@ const emptyStore = (): ProductStore => ({ version: 1, products: [] });
 export class FileProductRepository implements ProductRepository {
   private writeQueue = Promise.resolve();
 
-  public constructor(private readonly path: string) { }
+  public constructor(private readonly path: string) {}
 
   public async list(): Promise<Product[]> {
     await this.writeQueue;

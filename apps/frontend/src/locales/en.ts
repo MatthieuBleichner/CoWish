@@ -42,10 +42,6 @@ export const en = {
     priceUnavailable: 'Price unavailable',
     priceDrop: 'Price dropped',
     viewSource: 'View original product',
-    author: {
-      label: 'Your name',
-      hint: 'Your name is shown next to your votes and comments.'
-    },
     votes: {
       label: 'Product votes',
       up: 'Thumbs up',

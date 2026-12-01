@@ -141,7 +141,7 @@ product store returns an empty results array.
 
 Each product stores its votes and comments alongside the imported metadata. Legacy records without
 these collections are read as having empty collections. Until authentication exists, the frontend
-asks contributors for a display name and sends it as the author.
+uses `Matthieu` as the author for votes and comments.
 
 The prototype store defaults to `data/products.json`. The directory is ignored by Git and writes
 replace the file atomically. This is intentionally local, single-process persistence, not a

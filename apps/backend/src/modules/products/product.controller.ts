@@ -46,7 +46,7 @@ const errorMessage = (reason: unknown): string =>
   reason instanceof Error ? reason.message : 'Product refresh failed';
 
 export class ProductController {
-  public constructor(private readonly service: ProductService) { }
+  public constructor(private readonly service: ProductService) {}
 
   public list = async (
     _request: Request,
@@ -122,10 +122,10 @@ export class ProductController {
         result.status === 'fulfilled'
           ? result
           : {
-            status: result.status,
-            productId: result.productId,
-            error: errorMessage(result.reason)
-          }
+              status: result.status,
+              productId: result.productId,
+              error: errorMessage(result.reason)
+            }
       );
       response.status(200).json({ results });
     } catch (error) {

@@ -53,8 +53,8 @@ and `/products`. Vite proxies `/api` requests to the backend on port `3000` duri
 development; production expects the frontend and API to share an origin or equivalent reverse
 proxy. Loading, empty, and failure states are presented directly in the page. Products reported as
 out of stock are visually subdued while their details and linked product image remain available. When the
-two latest observations use the same currency and the newer price is lower, the product image
-shows a price-drop badge. The product collection uses a compact responsive grid: one column on
+two latest observations use the same currency and the price changed, the product image shows a
+badge indicating whether the price increased or decreased. The product collection uses a compact responsive grid: one column on
 mobile, two on tablet-sized screens, and three on large screens. Tiles omit technical identifiers,
 the latest check date, and detailed price history to keep comparisons focused on useful product
 information. Product names stay on one truncated line, and selecting a product image opens its

@@ -161,6 +161,33 @@ test('shows a clear fallback when an imported product has no price', async () =>
   assert.doesNotMatch(markup, /product-price-drop/);
 });
 
+test('shows a price-increase badge when the latest price is higher', async () => {
+  await i18n.changeLanguage('en');
+  const product: Product = {
+    id: 'more-expensive-product',
+    name: 'Rising price rug',
+    imageUrl: 'https://images.example/rising-price.jpg',
+    price: 180,
+    currency: 'EUR',
+    availability: 'in_stock',
+    sourceUrl: 'https://shop.example/products/rising-price',
+    createdAt: '2026-11-24T10:00:00Z',
+    lastCheckedAt: '2026-11-25T10:00:00Z',
+    priceHistory: [
+      { price: 149, currency: 'EUR', checkedAt: '2026-11-24T10:00:00Z' },
+      { price: 180, currency: 'EUR', checkedAt: '2026-11-25T10:00:00Z' }
+    ],
+    votes: [],
+    comments: []
+  };
+
+  const markup = renderToStaticMarkup(<ProductTile product={product} language="en" />);
+
+  assert.match(markup, /data-testid="product-price-increase"/);
+  assert.match(markup, /Price increased/);
+  assert.doesNotMatch(markup, /product-price-drop/);
+});
+
 test('shows a dedicated empty-products state', async () => {
   await i18n.changeLanguage('en');
   const markup = renderToStaticMarkup(<ProductCollection products={[]} language="en" />);

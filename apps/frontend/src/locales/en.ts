@@ -41,6 +41,7 @@ export const en = {
     added: 'Added',
     priceUnavailable: 'Price unavailable',
     priceDrop: 'Price dropped',
+    priceIncrease: 'Price increased',
     viewSource: 'View original product',
     votes: {
       label: 'Product votes',

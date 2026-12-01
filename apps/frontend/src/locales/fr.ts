@@ -42,6 +42,7 @@ export const fr = {
     added: 'Ajouté',
     priceUnavailable: 'Prix indisponible',
     priceDrop: 'Prix en baisse',
+    priceIncrease: 'Prix en hausse',
     viewSource: 'Voir le produit original',
     votes: {
       label: 'Votes sur le produit',

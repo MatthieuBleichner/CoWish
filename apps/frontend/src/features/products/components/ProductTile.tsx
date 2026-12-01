@@ -9,6 +9,7 @@ import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import TrendingDownIcon from '@mui/icons-material/TrendingDown';
+import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import ThumbDownAltOutlinedIcon from '@mui/icons-material/ThumbDownAltOutlined';
 import ThumbUpAltOutlinedIcon from '@mui/icons-material/ThumbUpAltOutlined';
 import type { Product, ProductVoteValue } from '@cowish/shared';
@@ -36,11 +37,16 @@ export function ProductTile({
   const isOutOfStock = product.availability === 'out_of_stock';
   const latestPrice = product.priceHistory.at(-1);
   const previousPrice = product.priceHistory.at(-2);
-  const hasPriceDecreased =
+  const priceChange =
     latestPrice !== undefined &&
     previousPrice !== undefined &&
-    latestPrice.currency === previousPrice.currency &&
-    latestPrice.price < previousPrice.price;
+    latestPrice.currency === previousPrice.currency
+      ? latestPrice.price > previousPrice.price
+        ? 'increase'
+        : latestPrice.price < previousPrice.price
+          ? 'drop'
+          : undefined
+      : undefined;
   const locale = language === 'fr' ? 'fr-FR' : 'en-GB';
   const formatPrice = (price: number, currency: string) =>
     new Intl.NumberFormat(locale, { style: 'currency', currency }).format(price);
@@ -99,11 +105,11 @@ export function ProductTile({
             sx={{ height: '100%', objectFit: 'cover' }}
           />
         </Box>
-        {hasPriceDecreased ? (
+        {priceChange ? (
           <Chip
-            data-testid="product-price-drop"
-            icon={<TrendingDownIcon />}
-            label={t('products.priceDrop')}
+            data-testid={`product-price-${priceChange}`}
+            icon={priceChange === 'increase' ? <TrendingUpIcon /> : <TrendingDownIcon />}
+            label={t(priceChange === 'increase' ? 'products.priceIncrease' : 'products.priceDrop')}
             size="small"
             sx={{
               position: 'absolute',

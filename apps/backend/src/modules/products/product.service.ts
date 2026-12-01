@@ -9,7 +9,8 @@ import type {
   ProductExtractor,
   FailedProductImportRepository,
   ProductRefreshResult,
-  ProductRepository
+  ProductRepository,
+  ProductVoteValue
 } from './types.js';
 import { normalizeProductUrl } from './url.js';
 
@@ -50,7 +51,9 @@ export class ProductService {
         ...extracted,
         createdAt: checkedAt,
         lastCheckedAt: checkedAt,
-        priceHistory
+        priceHistory,
+        votes: [],
+        comments: []
       };
       await this.repository.save(product);
       return { product, priceChanged: false, previousPrice: null };
@@ -81,6 +84,42 @@ export class ProductService {
             reason: result.reason
           }
     );
+  }
+
+  public async vote(id: string, author: string, value: ProductVoteValue): Promise<Product> {
+    const product = await this.findProduct(id);
+    const existing = product.votes.find(vote => vote.author === author);
+    const votes = product.votes.filter(vote => vote.author !== author);
+    if (existing?.value !== value) {
+      votes.push({
+        id: existing?.id ?? this.createId(),
+        author,
+        value,
+        createdAt: this.now().toISOString()
+      });
+    }
+    const updated = { ...product, votes };
+    await this.repository.save(updated);
+    return updated;
+  }
+
+  public async comment(id: string, author: string, message: string): Promise<Product> {
+    const product = await this.findProduct(id);
+    const updated: Product = {
+      ...product,
+      comments: [
+        ...product.comments,
+        { id: this.createId(), author, message, createdAt: this.now().toISOString() }
+      ]
+    };
+    await this.repository.save(updated);
+    return updated;
+  }
+
+  private async findProduct(id: string): Promise<Product> {
+    const product = await this.repository.findById(id);
+    if (!product) throw new ProductNotFoundError('Product not found');
+    return product;
   }
 
   private async refreshProduct(product: Product): Promise<ProductRefreshResult> {

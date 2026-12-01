@@ -116,8 +116,8 @@ Unless validated as necessary for the MVP, the following are out of initial scop
 - List content is shared: members see the same candidates, votes, and comments.
 - Removing a member's content, changing another member's content, and list ownership transfer are
   **to be confirmed**.
-- The exact voting model—like/dislike, approval, score, ranking, or another mechanism—is **to be
-  confirmed**.
+- Voting uses a thumbs-up/thumbs-down model. A member may have one vote per item, may change it,
+  and may remove it by selecting the same vote again.
 
 ## Success metrics
 
@@ -149,7 +149,7 @@ Targets and the precise definition of an “active list” are **to be confirmed
 
 1. How are users authenticated, and how does a creator invite members?
 2. Which roles and permissions exist within a list?
-3. What voting mechanism best supports a decision without becoming cumbersome?
+3. Should votes remain visible to all members, or can a list use private voting?
 4. Can the group mark a winning item or close a decision?
 5. Are characteristics free-form per item, defined once for the list, or both?
 6. How should unavailable items be presented and treated in comparison workflows?

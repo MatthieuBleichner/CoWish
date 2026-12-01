@@ -1,6 +1,13 @@
 import type { Product, ProductAvailability } from '@cowish/shared';
 
-export type { PriceObservation, Product, ProductAvailability } from '@cowish/shared';
+export type {
+  PriceObservation,
+  Product,
+  ProductAvailability,
+  ProductComment,
+  ProductVote,
+  ProductVoteValue
+} from '@cowish/shared';
 
 export interface ExtractedProduct {
   name: string;

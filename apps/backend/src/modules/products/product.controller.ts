@@ -2,7 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 
 import { ProductImportError, ProductNotFoundError, UnsupportedProductUrlError } from './errors.js';
 import { productService, type ProductService } from './product.service.js';
-import type { Product, ProductRefreshResult } from './types.js';
+import type { Product, ProductRefreshResult, ProductVoteValue } from './types.js';
 
 interface ErrorResponse {
   error: string;
@@ -22,6 +22,16 @@ interface RefreshProductRequestParams {
   id: string;
 }
 
+interface VoteRequestBody {
+  author: string;
+  value: ProductVoteValue;
+}
+
+interface CommentRequestBody {
+  author: string;
+  message: string;
+}
+
 type RefreshProductResponse = ProductRefreshResult | ErrorResponse;
 
 type RefreshProductOutcome =
@@ -36,7 +46,7 @@ const errorMessage = (reason: unknown): string =>
   reason instanceof Error ? reason.message : 'Product refresh failed';
 
 export class ProductController {
-  public constructor(private readonly service: ProductService) {}
+  public constructor(private readonly service: ProductService) { }
 
   public list = async (
     _request: Request,
@@ -112,13 +122,61 @@ export class ProductController {
         result.status === 'fulfilled'
           ? result
           : {
-              status: result.status,
-              productId: result.productId,
-              error: errorMessage(result.reason)
-            }
+            status: result.status,
+            productId: result.productId,
+            error: errorMessage(result.reason)
+          }
       );
       response.status(200).json({ results });
     } catch (error) {
+      next(error);
+    }
+  };
+
+  public vote = async (
+    request: Request<RefreshProductRequestParams, Product | ErrorResponse, VoteRequestBody>,
+    response: Response<Product | ErrorResponse>,
+    next: NextFunction
+  ): Promise<void> => {
+    const author = request.body?.author?.trim();
+    const value = request.body?.value;
+    if (!author || (value !== 'up' && value !== 'down')) {
+      response.status(400).json({ error: 'An author and a valid vote are required' });
+      return;
+    }
+    try {
+      response.status(200).json(await this.service.vote(request.params.id, author, value));
+    } catch (error) {
+      if (error instanceof ProductNotFoundError) {
+        response.status(404).json({ error: error.message });
+        return;
+      }
+      next(error);
+    }
+  };
+
+  public comment = async (
+    request: Request<RefreshProductRequestParams, Product | ErrorResponse, CommentRequestBody>,
+    response: Response<Product | ErrorResponse>,
+    next: NextFunction
+  ): Promise<void> => {
+    const author = request.body?.author?.trim();
+    const message = request.body?.message?.trim();
+    if (!author || !message) {
+      response.status(400).json({ error: 'An author and a comment are required' });
+      return;
+    }
+    if (message.length > 1000) {
+      response.status(400).json({ error: 'Comments must be 1000 characters or fewer' });
+      return;
+    }
+    try {
+      response.status(201).json(await this.service.comment(request.params.id, author, message));
+    } catch (error) {
+      if (error instanceof ProductNotFoundError) {
+        response.status(404).json({ error: error.message });
+        return;
+      }
       next(error);
     }
   };

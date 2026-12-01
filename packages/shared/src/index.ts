@@ -6,6 +6,22 @@ export interface PriceObservation {
   checkedAt: string;
 }
 
+export type ProductVoteValue = 'up' | 'down';
+
+export interface ProductVote {
+  id: string;
+  author: string;
+  value: ProductVoteValue;
+  createdAt: string;
+}
+
+export interface ProductComment {
+  id: string;
+  author: string;
+  message: string;
+  createdAt: string;
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -17,4 +33,6 @@ export interface Product {
   createdAt: string;
   lastCheckedAt: string;
   priceHistory: PriceObservation[];
+  votes: ProductVote[];
+  comments: ProductComment[];
 }

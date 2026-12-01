@@ -120,6 +120,9 @@ Public responses must not expose stack traces or secrets.
 - `POST /api/products/refresh` refreshes every imported product and returns each refresh result.
 - `POST /api/products/:id/refresh` fetches a product again and reports `priceChanged` and
   `previousPrice`.
+- `POST /api/products/:id/votes` with an author and `up` or `down` value creates, changes, or
+  removes that author's vote when the same value is submitted again.
+- `POST /api/products/:id/comments` appends an attributed, timestamped comment.
 
 Product URLs may use any host but must use HTTPS. Known selection parameters (`size` and `variant`)
 are retained; tracking parameters are discarded. The extractor prefers schema.org JSON-LD and
@@ -135,6 +138,10 @@ updated on refresh. Bulk refreshes run concurrently with `Promise.allSettled`, s
 failure does not prevent other products from being refreshed. Each result reports `fulfilled` with
 its refresh value or `rejected` with the product identifier and a safe error message. An empty
 product store returns an empty results array.
+
+Each product stores its votes and comments alongside the imported metadata. Legacy records without
+these collections are read as having empty collections. Until authentication exists, the frontend
+asks contributors for a display name and sends it as the author.
 
 The prototype store defaults to `data/products.json`. The directory is ignored by Git and writes
 replace the file atomically. This is intentionally local, single-process persistence, not a

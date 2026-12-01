@@ -53,6 +53,8 @@ test('imports, persists, lists, and refreshes a product with price-change detect
   assert.equal(first.product.sourceUrl, 'https://shop.example.com/products/tapis-tilda?variant=42');
   assert.equal(first.priceChanged, false);
   assert.equal(first.product.priceHistory.length, 1);
+  assert.deepEqual(first.product.votes, []);
+  assert.deepEqual(first.product.comments, []);
 
   const second = await service.refresh('product-1');
   assert.equal(second.priceChanged, true);
@@ -76,6 +78,47 @@ test('rejects missing and non-HTTPS product URLs', () => {
     () => normalizeProductUrl('http://example.com/product'),
     new UnsupportedProductUrlError('Only HTTPS product URLs are supported')
   );
+});
+
+test('stores one vote per author and append-only attributed comments', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'cowish-products-'));
+  const dates = [
+    new Date('2026-11-28T10:00:00Z'),
+    new Date('2026-11-28T10:01:00Z'),
+    new Date('2026-11-28T10:02:00Z'),
+    new Date('2026-11-28T10:03:00Z')
+  ];
+  let nextId = 0;
+  const service = new ProductService(
+    new FileProductRepository(join(directory, 'products.json')),
+    new SequenceExtractor([
+      {
+        name: 'Shared choice',
+        imageUrl: 'https://img/choice.jpg',
+        price: 42,
+        currency: 'EUR',
+        availability: 'in_stock'
+      }
+    ]),
+    () => dates.shift() ?? new Date('2026-11-28T11:00:00Z'),
+    () => `id-${++nextId}`
+  );
+  const imported = await service.import('https://shop.example.com/choice');
+
+  await service.vote(imported.product.id, 'Alex', 'up');
+  const changedVote = await service.vote(imported.product.id, 'Alex', 'down');
+  assert.equal(changedVote.votes.length, 1);
+  assert.equal(changedVote.votes[0]?.value, 'down');
+
+  const commented = await service.comment(imported.product.id, 'Sam', 'I prefer this colour.');
+  assert.deepEqual(
+    commented.comments.map(comment => [comment.author, comment.message]),
+    [['Sam', 'I prefer this colour.']]
+  );
+
+  const removedVote = await service.vote(imported.product.id, 'Alex', 'down');
+  assert.deepEqual(removedVote.votes, []);
+  assert.equal(removedVote.comments.length, 1);
 });
 
 test('recognizes Amazon product URLs by trusted host and ASIN', () => {

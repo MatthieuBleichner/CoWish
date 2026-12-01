@@ -101,8 +101,12 @@ test('displays useful product information without technical metadata', async () 
   assert.doesNotMatch(markup, /Price history/);
   assert.match(markup, /data-testid="product-price-drop"/);
   assert.match(markup, /Price dropped/);
-  assert.match(markup, /data-testid="product-source-link"/);
-  assert.match(markup, /margin-top:auto/);
+  assert.match(markup, /data-testid="product-image-link"/);
+  assert.match(markup, /href="https:\/\/shop\.example\/products\/tilda"/);
+  assert.match(markup, /target="_blank"/);
+  assert.match(markup, /aria-label="View original product"/);
+  assert.doesNotMatch(markup, /data-testid="product-source-link"/);
+  assert.doesNotMatch(markup, />View original product</);
   assert.match(markup, /This one fits the room/);
   assert.match(markup, /data-testid="product-vote-up"/);
 });

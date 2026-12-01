@@ -83,12 +83,22 @@ export function ProductTile({
       }}
     >
       <Box sx={{ height: { xs: 210, sm: 220 }, position: 'relative', bgcolor: '#eee9df' }}>
-        <CardMedia
-          component="img"
-          image={product.imageUrl}
-          alt=""
-          sx={{ height: '100%', objectFit: 'cover' }}
-        />
+        <Box
+          data-testid="product-image-link"
+          component="a"
+          href={product.sourceUrl}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={t('products.viewSource')}
+          sx={{ display: 'block', height: '100%', '&:focus-visible': { outline: '3px solid' } }}
+        >
+          <CardMedia
+            component="img"
+            image={product.imageUrl}
+            alt=""
+            sx={{ height: '100%', objectFit: 'cover' }}
+          />
+        </Box>
         {hasPriceDecreased ? (
           <Chip
             data-testid="product-price-drop"
@@ -227,21 +237,6 @@ export function ProductTile({
             </Stack>
           </Box>
         </Stack>
-
-        <Button
-          data-testid="product-source-link"
-          component="a"
-          href={product.sourceUrl}
-          target="_blank"
-          rel="noreferrer"
-          variant="text"
-          sx={{ mt: 'auto', px: 0, pt: 0.75, alignSelf: 'flex-start' }}
-        >
-          {t('products.viewSource')}
-          <Box component="span" sx={{ ml: 1 }}>
-            ↗
-          </Box>
-        </Button>
       </CardContent>
     </Card>
   );

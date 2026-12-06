@@ -18,7 +18,7 @@ local JSON persistence.
 
 ## Decision
 
-Deploy `apps/backend` as a Vercel project. `api/index.ts` exports the existing Express app as the
+Deploy `apps/backend` as a Vercel project. `index.ts` exports the existing Express app as the
 Function entry point, and `src/server.ts` remains the local development entry point. Until durable
 persistence is implemented, Vercel deployments use `/tmp/cowish` for the prototype's JSON files.
 

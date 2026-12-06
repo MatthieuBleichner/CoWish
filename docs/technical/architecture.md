@@ -96,7 +96,7 @@ should be introduced when a concrete use case needs them.
 API testable in memory. `src/server.ts` is the operational entry point: it listens on the port and
 manages server shutdown.
 
-For Vercel, the backend project root is `apps/backend`. `api/index.ts` exports the same Express
+For Vercel, the backend project root is `apps/backend`. `index.ts` exports the same Express
 application as a serverless function, while `src/server.ts` remains the local long-running server
 entry point. Vercel's deployment filesystem is read-only, so the prototype's default JSON stores
 use `/tmp/cowish` when `VERCEL` is set. This storage is temporary and instance-local; a durable

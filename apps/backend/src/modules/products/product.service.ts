@@ -14,6 +14,8 @@ import type {
 } from './types.js';
 import { normalizeProductUrl } from './url.js';
 
+const storageDirectory = process.env.VERCEL ? '/tmp/cowish' : 'data';
+
 export type ProductRefreshOutcome =
   | { status: 'fulfilled'; value: ProductRefreshResult }
   | { status: 'rejected'; productId: string; reason: unknown };
@@ -154,11 +156,11 @@ export class ProductService {
 }
 
 export const productService = new ProductService(
-  new FileProductRepository(process.env.PRODUCT_STORE_PATH ?? 'data/products.json'),
+  new FileProductRepository(process.env.PRODUCT_STORE_PATH ?? `${storageDirectory}/products.json`),
   new HttpProductExtractor(),
   () => new Date(),
   randomUUID,
   new FileFailedProductImportRepository(
-    process.env.FAILED_IMPORT_STORE_PATH ?? 'data/failed-product-imports.json'
+    process.env.FAILED_IMPORT_STORE_PATH ?? `${storageDirectory}/failed-product-imports.json`
   )
 );

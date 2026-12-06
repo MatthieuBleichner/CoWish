@@ -55,3 +55,4 @@ Which benefits, costs, risks, and follow-up tasks result from this decision?
 - [0004 — Use Material UI for frontend components](0004-use-material-ui-for-frontend-components.md)
 - [0005 — Share API contract types between applications](0005-share-api-contract-types.md)
 - [0006 — Use TanStack Query for frontend server state](0006-use-tanstack-query-for-frontend-server-state.md)
+- [0007 — Deploy the backend to Vercel Functions](0007-deploy-backend-to-vercel.md)

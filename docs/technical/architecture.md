@@ -50,8 +50,11 @@ successful import. A refresh control displays the latest product check time and 
 `POST /api/products/refresh`; the product query is reloaded after every attempt so partial bulk
 refresh successes remain visible. `BrowserRouter` provides client-side navigation between the introductory page
 and `/products`. Vite proxies `/api` requests to the backend on port `3000` during local
-development; production expects the frontend and API to share an origin or equivalent reverse
-proxy. Loading, empty, and failure states are presented directly in the page. Products reported as
+development. API requests are prefixed with the optional `VITE_API_URL` environment variable; when
+it is empty, requests remain relative and use the local proxy or a same-origin production
+deployment. For a separately deployed backend, set `VITE_API_URL` to its origin, such as
+`https://api.example.com`. Loading, empty, and failure states are presented directly in the page.
+Products reported as
 out of stock are visually subdued while their details and linked product image remain available. When the
 two latest observations use the same currency and the price changed, the product image shows a
 badge indicating whether the price increased or decreased. The product collection uses a compact responsive grid: one column on

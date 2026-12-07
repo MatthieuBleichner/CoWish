@@ -1,10 +1,27 @@
+import cors from 'cors';
 import express from 'express';
 
 import { productRouter } from './modules/products/product.routes.js';
 
+const getAllowedOrigins = (): string[] =>
+  (process.env.CORS_ORIGINS ?? '')
+    .split(',')
+    .map(origin => origin.trim())
+    .filter(Boolean);
+
 export const createApp = () => {
   const app = express();
   app.disable('x-powered-by');
+  const allowedOrigins = getAllowedOrigins();
+  const origin = allowedOrigins.includes('*') || allowedOrigins.length === 0 ? '*' : allowedOrigins;
+
+  app.use(
+    cors({
+      origin,
+      methods: ['GET', 'POST', 'OPTIONS'],
+      allowedHeaders: ['Content-Type']
+    })
+  );
   app.use(express.json());
 
   app.get('/api/health', (_request, response) => {

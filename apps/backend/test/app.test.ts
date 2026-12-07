@@ -25,6 +25,7 @@ test('GET /api/health returns the API status', async () => {
   const response = await fetch(`${baseUrl}/api/health`);
 
   assert.equal(response.status, 200);
+  assert.equal(response.headers.get('access-control-allow-origin'), '*');
   assert.deepEqual(await response.json(), { status: 'ok' });
 });
 

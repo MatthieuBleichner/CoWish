@@ -106,6 +106,11 @@ use `/tmp/cowish` when `VERCEL` is set. This storage is temporary and instance-l
 deployment still requires configuring `PRODUCT_STORE_PATH` and `FAILED_IMPORT_STORE_PATH` to use a
 database-backed implementation or another durable store.
 
+The API responds with CORS headers so a frontend deployed as a separate Vercel project can call it.
+`CORS_ORIGINS` accepts a comma-separated list of exact frontend origins. It defaults to `*` for the
+prototype; production deployments should set it to the frontend's Vercel or custom-domain origin.
+`OPTIONS` preflight requests are handled by the API before JSON parsing.
+
 ## Existing HTTP contract
 
 ### `GET /api/health`

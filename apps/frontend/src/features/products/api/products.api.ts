@@ -84,23 +84,12 @@ async function postProduct(path: string, body: unknown): Promise<Product> {
   return response;
 }
 
-export function voteOnProduct(
-  productId: string,
-  author: string,
-  value: ProductVoteValue
-): Promise<Product> {
-  return postProduct(`/api/products/${encodeURIComponent(productId)}/votes`, { author, value });
+export function voteOnProduct(productId: string, value: ProductVoteValue): Promise<Product> {
+  return postProduct(`/api/products/${encodeURIComponent(productId)}/votes`, { value });
 }
 
-export function commentOnProduct(
-  productId: string,
-  author: string,
-  message: string
-): Promise<Product> {
-  return postProduct(`/api/products/${encodeURIComponent(productId)}/comments`, {
-    author,
-    message
-  });
+export function commentOnProduct(productId: string, message: string): Promise<Product> {
+  return postProduct(`/api/products/${encodeURIComponent(productId)}/comments`, { message });
 }
 
 export async function importProduct(url: string): Promise<Product> {

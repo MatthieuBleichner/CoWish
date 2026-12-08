@@ -52,6 +52,15 @@ export const en = {
       label: 'Add a comment',
       submit: 'Post'
     },
+    auth: {
+      title: 'Join the conversation',
+      description: 'Enter your first name to vote or comment. No password is required.',
+      firstName: 'Your first name',
+      cancel: 'Cancel',
+      continue: 'Continue',
+      submitting: 'Connecting…',
+      error: 'We could not authenticate you. Please try again.'
+    },
     availability: {
       in_stock: 'In stock',
       out_of_stock: 'Out of stock',

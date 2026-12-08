@@ -53,6 +53,16 @@ export const fr = {
       label: 'Ajouter un commentaire',
       submit: 'Publier'
     },
+    auth: {
+      title: 'Participer à la discussion',
+      description:
+        'Saisissez votre prénom pour voter ou commenter. Aucun mot de passe n’est requis.',
+      firstName: 'Votre prénom',
+      cancel: 'Annuler',
+      continue: 'Continuer',
+      submitting: 'Connexion…',
+      error: 'Impossible de vous authentifier. Veuillez réessayer.'
+    },
     availability: {
       in_stock: 'En stock',
       out_of_stock: 'Rupture de stock',

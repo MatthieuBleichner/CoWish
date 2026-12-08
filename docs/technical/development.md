@@ -28,7 +28,8 @@ To use a different port:
 PORT=4000 yarn dev:back
 ```
 
-Development mode reloads the backend with `tsx watch`. Local production mode uses:
+Development mode reloads the backend with Node's watch mode and loads `apps/backend/.env`
+automatically. Local production mode uses:
 
 ```sh
 yarn workspace @cowish/backend build
@@ -74,11 +75,13 @@ render components to static markup using React's server renderer.
 
 The only variable currently recognized is:
 
-| Variable                   | Required | Default                            | Description                        |
-| -------------------------- | -------- | ---------------------------------- | ---------------------------------- |
-| `PORT`                     | No       | `3000`                             | Backend HTTP port                  |
-| `PRODUCT_STORE_PATH`       | No       | `data/products.json`               | Local JSON product store path      |
-| `FAILED_IMPORT_STORE_PATH` | No       | `data/failed-product-imports.json` | Failed product import journal path |
+| Variable                   | Required | Default                            | Description                          |
+| -------------------------- | -------- | ---------------------------------- | ------------------------------------ |
+| `PORT`                     | No       | `3000`                             | Backend HTTP port                    |
+| `PRODUCT_STORE_PATH`       | No       | `data/products.json`               | Local JSON product store path        |
+| `FAILED_IMPORT_STORE_PATH` | No       | `data/failed-product-imports.json` | Failed product import journal path   |
+| `SUPABASE_URL`             | Auth     | —                                  | Supabase project URL                 |
+| `SUPABASE_PUBLISHABLE_KEY` | Auth     | —                                  | Server-side Supabase publishable key |
 
 When adding a variable, document its behavior and add a placeholder value to `.env.example`.
 Never include a real secret there.
@@ -93,7 +96,8 @@ curl -X POST http://localhost:3000/api/products/import \
   -d '{"url":"https://ruggable.eu/fr/products/farrow-ivory-brown-easy-care-wool-rug?size=185x275"}'
 ```
 
-List products with `GET /api/products`. Refresh one using the returned identifier:
+List products with `GET /api/products`. Product reads are public; write operations require a
+Supabase bearer token. Refresh one using the returned identifier:
 
 ```sh
 curl -X POST http://localhost:3000/api/products/PRODUCT_ID/refresh

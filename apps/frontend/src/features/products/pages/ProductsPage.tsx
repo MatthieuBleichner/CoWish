@@ -4,6 +4,10 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
 import Container from '@mui/material/Container';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
@@ -21,6 +25,11 @@ import {
 } from '../api/products.api';
 import type { ProductVoteValue } from '@cowish/shared';
 import { ProductCollection } from '../components/ProductCollection';
+import {
+  createAnonymousSession,
+  ensureAuthenticatedSession,
+  getStoredUserId
+} from '../../auth/auth.api';
 
 const ArrowIcon = () => (
   <Box
@@ -44,13 +53,17 @@ const RefreshIcon = () => (
   </Box>
 );
 
-const CURRENT_AUTHOR = 'Matthieu';
-
 export function ProductsPage() {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage === 'fr' ? 'fr' : 'en';
   const queryClient = useQueryClient();
   const [productUrl, setProductUrl] = useState('');
+  const [author, setAuthor] = useState(getStoredUserId);
+  const [authDialogOpen, setAuthDialogOpen] = useState(false);
+  const [authFirstName, setAuthFirstName] = useState('');
+  const [authError, setAuthError] = useState(false);
+  const [isAuthenticating, setIsAuthenticating] = useState(false);
+  const [pendingAction, setPendingAction] = useState<(() => Promise<void>) | null>(null);
   const productsQuery = useQuery(productsQueryOptions());
   const importMutation = useMutation({
     mutationFn: importProduct,
@@ -67,20 +80,70 @@ export function ProductsPage() {
   });
   const voteMutation = useMutation({
     mutationFn: ({ productId, value }: { productId: string; value: ProductVoteValue }) =>
-      voteOnProduct(productId, CURRENT_AUTHOR, value),
-    onSuccess: product =>
+      voteOnProduct(productId, value),
+    onSuccess: product => {
+      setAuthor(getStoredUserId());
       queryClient.setQueryData(['products'], (products: typeof productsQuery.data) =>
         products?.map(item => (item.id === product.id ? product : item))
-      )
+      );
+    }
   });
   const commentMutation = useMutation({
     mutationFn: ({ productId, message }: { productId: string; message: string }) =>
-      commentOnProduct(productId, CURRENT_AUTHOR, message),
-    onSuccess: product =>
+      commentOnProduct(productId, message),
+    onSuccess: product => {
+      setAuthor(getStoredUserId());
       queryClient.setQueryData(['products'], (products: typeof productsQuery.data) =>
         products?.map(item => (item.id === product.id ? product : item))
-      )
+      );
+    }
   });
+
+  const runAuthenticatedAction = async (action: () => Promise<void>) => {
+    try {
+      await ensureAuthenticatedSession();
+      await action();
+    } catch (error) {
+      if (error instanceof Error && error.message === 'AUTHENTICATION_REQUIRED') {
+        setPendingAction(() => action);
+        setAuthError(false);
+        setAuthDialogOpen(true);
+        return;
+      }
+      throw error;
+    }
+  };
+
+  const handleAnonymousAuthentication = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const firstName = authFirstName.trim();
+    if (!firstName) {
+      setAuthError(true);
+      return;
+    }
+
+    setIsAuthenticating(true);
+    setAuthError(false);
+    try {
+      const session = await createAnonymousSession(firstName);
+      setAuthor(session.user.id);
+      setAuthDialogOpen(false);
+      const action = pendingAction;
+      setPendingAction(null);
+      if (action) await action();
+    } catch {
+      setAuthError(true);
+    } finally {
+      setIsAuthenticating(false);
+    }
+  };
+
+  const handleCloseAuthDialog = () => {
+    if (isAuthenticating) return;
+    setAuthDialogOpen(false);
+    setPendingAction(null);
+    setAuthError(false);
+  };
 
   const lastRefresh = productsQuery.data?.reduce<string | undefined>(
     (latest, product) =>
@@ -284,14 +347,52 @@ export function ProductsPage() {
           <ProductCollection
             products={productsQuery.data}
             language={language}
-            author={CURRENT_AUTHOR}
-            onVote={(productId, value) => voteMutation.mutate({ productId, value })}
-            onComment={async (productId, message) => {
-              await commentMutation.mutateAsync({ productId, message });
-            }}
+            author={author ?? ''}
+            onVote={(productId, value) =>
+              runAuthenticatedAction(async () => {
+                await voteMutation.mutateAsync({ productId, value });
+              })
+            }
+            onComment={(productId, message) =>
+              runAuthenticatedAction(async () => {
+                await commentMutation.mutateAsync({ productId, message });
+              })
+            }
           />
         )}
       </Container>
+
+      <Dialog open={authDialogOpen} onClose={handleCloseAuthDialog} fullWidth maxWidth="xs">
+        <Box component="form" onSubmit={handleAnonymousAuthentication}>
+          <DialogTitle>{t('products.auth.title')}</DialogTitle>
+          <DialogContent>
+            <Typography color="text.secondary" sx={{ mb: 2 }}>
+              {t('products.auth.description')}
+            </Typography>
+            <TextField
+              autoFocus
+              fullWidth
+              label={t('products.auth.firstName')}
+              value={authFirstName}
+              onChange={event => {
+                setAuthFirstName(event.target.value);
+                setAuthError(false);
+              }}
+              error={authError}
+              helperText={authError ? t('products.auth.error') : undefined}
+              slotProps={{ htmlInput: { maxLength: 80 } }}
+            />
+          </DialogContent>
+          <DialogActions sx={{ px: 3, pb: 2 }}>
+            <Button onClick={handleCloseAuthDialog} disabled={isAuthenticating}>
+              {t('products.auth.cancel')}
+            </Button>
+            <Button type="submit" variant="contained" disabled={isAuthenticating}>
+              {isAuthenticating ? t('products.auth.submitting') : t('products.auth.continue')}
+            </Button>
+          </DialogActions>
+        </Box>
+      </Dialog>
     </Box>
   );
 }

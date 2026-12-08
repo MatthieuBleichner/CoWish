@@ -10,7 +10,7 @@ interface ProductCollectionProps {
   products: Product[];
   language: 'en' | 'fr';
   author?: string;
-  onVote?: (productId: string, value: ProductVoteValue) => void;
+  onVote?: (productId: string, value: ProductVoteValue) => Promise<void>;
   onComment?: (productId: string, message: string) => Promise<void>;
 }
 
@@ -18,7 +18,7 @@ export function ProductCollection({
   products,
   language,
   author = '',
-  onVote = () => undefined,
+  onVote = async () => undefined,
   onComment = async () => undefined
 }: ProductCollectionProps) {
   const { t } = useTranslation();

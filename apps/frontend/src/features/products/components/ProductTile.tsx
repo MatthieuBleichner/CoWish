@@ -20,7 +20,7 @@ interface ProductTileProps {
   product: Product;
   language: 'en' | 'fr';
   author?: string;
-  onVote?: (value: ProductVoteValue) => void;
+  onVote?: (value: ProductVoteValue) => void | Promise<void>;
   onComment?: (message: string) => Promise<void>;
 }
 
@@ -54,13 +54,15 @@ export function ProductTile({
     new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(
       new Date(date)
     );
-  const currentVote = product.votes.find(vote => vote.author === author)?.value;
+  const currentVote = author
+    ? product.votes.find(vote => vote.author === author)?.value
+    : undefined;
   const upVotes = product.votes.filter(vote => vote.value === 'up').length;
   const downVotes = product.votes.filter(vote => vote.value === 'down').length;
   const handleComment = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const message = comment.trim();
-    if (!author.trim() || !message) return;
+    if (!message) return;
     setIsCommenting(true);
     try {
       await onComment(message);
@@ -69,7 +71,6 @@ export function ProductTile({
       setIsCommenting(false);
     }
   };
-
   return (
     <Card
       data-testid={`product-tile-${product.id}`}
@@ -189,10 +190,9 @@ export function ProductTile({
             data-testid="product-vote-up"
             size="small"
             color={currentVote === 'up' ? 'primary' : 'default'}
-            disabled={!author.trim()}
             aria-label={t('products.votes.up')}
             aria-pressed={currentVote === 'up'}
-            onClick={() => onVote('up')}
+            onClick={() => void onVote('up')}
           >
             <ThumbUpAltOutlinedIcon fontSize="small" />
           </IconButton>
@@ -201,10 +201,9 @@ export function ProductTile({
             data-testid="product-vote-down"
             size="small"
             color={currentVote === 'down' ? 'primary' : 'default'}
-            disabled={!author.trim()}
             aria-label={t('products.votes.down')}
             aria-pressed={currentVote === 'down'}
-            onClick={() => onVote('down')}
+            onClick={() => void onVote('down')}
           >
             <ThumbDownAltOutlinedIcon fontSize="small" />
           </IconButton>
@@ -229,15 +228,11 @@ export function ProductTile({
                 maxRows={3}
                 value={comment}
                 label={t('products.comments.label')}
-                disabled={!author.trim() || isCommenting}
+                disabled={isCommenting}
                 onChange={event => setComment(event.target.value)}
                 slotProps={{ htmlInput: { maxLength: 1000 } }}
               />
-              <Button
-                type="submit"
-                variant="outlined"
-                disabled={!author.trim() || !comment.trim() || isCommenting}
-              >
+              <Button type="submit" variant="outlined" disabled={!comment.trim() || isCommenting}>
                 {t('products.comments.submit')}
               </Button>
             </Stack>

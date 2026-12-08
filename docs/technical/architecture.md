@@ -131,7 +131,8 @@ Public responses must not expose stack traces or secrets.
 - `POST /api/products/import` with `{"url":"https://..."}` imports a supported URL. Importing an
   already-known normalized URL refreshes it instead of creating a duplicate.
 - `GET /api/products` lists imported products, their availability (`in_stock`, `out_of_stock`, or
-  `unknown` when the source does not expose it), and their price observations.
+  `unknown` when the source does not expose it), and their price observations. This read is public
+  for accessible shared content.
 - `POST /api/products/refresh` refreshes every imported product and returns each refresh result.
 - `POST /api/products/:id/refresh` fetches a product again and reports `priceChanged` and
   `previousPrice`.
@@ -156,11 +157,16 @@ its refresh value or `rejected` with the product identifier and a safe error mes
 product store returns an empty results array.
 
 Each product stores its votes and comments alongside the imported metadata. Legacy records without
-these collections are read as having empty collections. Product API routes require a valid
+these collections are read as having empty collections. Product API write routes require a valid
 Supabase bearer token. Votes and comments use the verified Supabase user ID as author; client-
 supplied authors are ignored. `POST /api/auth/anonymous` creates a real Supabase anonymous user
-and returns its valid Supabase session. `GET /api/auth/session` reports the verified user. A
-request without a valid bearer token is an unauthenticated visitor, not an anonymous user.
+and accepts a first name that is stored as Supabase user metadata; it returns its valid Supabase
+session. `POST /api/auth/refresh` refreshes an existing Supabase
+session using its refresh token. `GET /api/auth/session` reports the verified user. A
+request without a valid bearer token is an unauthenticated visitor, not an anonymous user. Like
+and comment interactions prompt unauthenticated visitors for a first name, then create the
+anonymous session and retry the requested action. Anonymous accounts are not created on page
+visits. Like and comment writes are rate-limited by the backend.
 Permanent users use Supabase's configured sign-in flows; Google is reserved for a future provider
 configuration and is not implemented here.
 

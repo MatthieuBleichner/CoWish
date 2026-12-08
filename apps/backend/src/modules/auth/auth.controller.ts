@@ -5,8 +5,16 @@ import { createSupabaseClient, type AuthenticatedRequest } from '../../shared/au
 export class AuthController {
   public constructor(private readonly getClient = createSupabaseClient) {}
 
-  public anonymous = async (_request: Request, response: Response): Promise<void> => {
-    const { data, error } = await this.getClient().auth.signInAnonymously();
+  public anonymous = async (request: Request, response: Response): Promise<void> => {
+    const firstName = request.body?.firstName;
+    if (typeof firstName !== 'string' || firstName.trim() === '' || firstName.trim().length > 80) {
+      response.status(400).json({ error: 'A first name of 80 characters or fewer is required' });
+      return;
+    }
+
+    const { data, error } = await this.getClient().auth.signInAnonymously({
+      options: { data: { first_name: firstName.trim() } }
+    });
     if (error || !data.session || !data.user) {
       response.status(502).json({ error: 'Anonymous authentication is unavailable' });
       return;

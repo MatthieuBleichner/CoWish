@@ -26,8 +26,9 @@ packages/shared
 The frontend is a client-rendered React application built with Vite. It provides a responsive
 introductory page and a `/products` page that consumes `GET /api/products`. There is currently no
 database. The first external integration is a generic product metadata importer based on public
-structured data. Backend authentication is provided exclusively by Supabase Auth; the frontend
-currently does not implement an auth client.
+structured data. Backend authentication is provided exclusively by Supabase Auth. The frontend
+will send Supabase access tokens with protected API requests. Authorization is centralized in the
+backend and is evaluated against verified user identity plus resource ownership or sharing rules.
 
 ## Current frontend
 
@@ -82,9 +83,8 @@ src/
 
 Only UI reused across multiple features should be promoted to a root-level `components` folder.
 
-The introductory page intentionally avoids list, voting, and authentication behavior while those
-product questions remain unresolved. Future data-fetching and browser-level testing conventions
-should be introduced when a concrete use case needs them.
+The introductory page remains a public entry point. Protected data-fetching and browser-level
+authentication behavior should be introduced with the corresponding MVP resource use case.
 
 ## Current backend
 
@@ -229,7 +229,7 @@ Principles to preserve:
 These choices require an explicit decision when the need arises:
 
 - production persistence, migrations, and backup strategy;
-- list authorization and session policy;
+- concrete list schema, persistence, ownership, and sharing representation;
 - schema validation and OpenAPI documentation;
 - observability (structured logs, metrics, and traces);
 - hosting, deployment, and environments;

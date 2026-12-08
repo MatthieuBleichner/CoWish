@@ -20,6 +20,12 @@ endpoint remain public. The auth provider is isolated behind an `AuthProvider` i
 or another Supabase provider can be added later without changing business modules. Google is not
 implemented by this decision.
 
+Authorization is enforced centrally by the Node.js backend. It uses the verified Supabase user ID,
+the user's anonymous status, and each resource's ownership or sharing configuration. Frontend
+visibility restrictions are never treated as authorization. Nested resources must authorize access
+through their parent resource, with `403` for forbidden operations and `404` where hiding a private
+resource is appropriate.
+
 ## Consequences
 
 - Supabase project configuration is required for authenticated API use.

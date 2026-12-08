@@ -119,6 +119,31 @@ Unless validated as necessary for the MVP, the following are out of initial scop
 - Voting uses a thumbs-up/thumbs-down model. A member may have one vote per item, may change it,
   and may remove it by selecting the same vote again.
 
+## MVP identity and authorization direction
+
+CoWish uses Supabase Auth exclusively for identity. A permanent user and an anonymous Supabase user
+are both authenticated users with verified Supabase IDs; an unauthenticated visitor has no
+authentication context.
+
+Authorization is enforced by the Node.js backend and must not depend on frontend restrictions. The
+initial MVP permission model is:
+
+| Action                              | Visitor | Anonymous user | Permanent user |
+| ----------------------------------- | ------- | -------------- | -------------- |
+| View an accessible shared list      | Yes     | Yes            | Yes            |
+| Like an item                        | No      | Yes            | Yes            |
+| Comment on an item                  | No      | Yes            | Yes            |
+| Delete own like                     | No      | Yes            | Yes            |
+| Edit or delete own comment          | No      | Yes            | Yes            |
+| Create, edit, or delete own list    | No      | No             | Yes            |
+| Edit another user's list            | No      | No             | No             |
+| Access an unauthorized private list | No      | No             | No             |
+
+Every resource operation must authorize against the verified user ID and the resource's ownership
+or sharing configuration. Nested items, likes, and comments must first be authorized through their
+parent list. The backend returns `403` for authenticated users without permission and may return
+`404` for private resources whose existence should not be disclosed.
+
 ## Success metrics
 
 Initial success should be measured around completed collaborative decisions rather than raw list
@@ -149,12 +174,11 @@ Targets and the precise definition of an “active list” are **to be confirmed
 
 1. How does a creator invite Supabase-authenticated members, including anonymous users upgrading to
    permanent accounts?
-2. Which roles and permissions exist within a list?
-3. Should votes remain visible to all members, or can a list use private voting?
-4. Can the group mark a winning item or close a decision?
-5. Are characteristics free-form per item, defined once for the list, or both?
-6. How should unavailable items be presented and treated in comparison workflows?
-7. How much price history should be retained, and how should it be presented?
-8. Can one item be reused or copied across lists?
-9. Which notifications are required for invitations, new items, votes, and comments?
-10. What privacy, deletion, and data export controls are required?
+2. Should votes remain visible to all members, or can a list use private voting?
+3. Can the group mark a winning item or close a decision?
+4. Are characteristics free-form per item, defined once for the list, or both?
+5. How should unavailable items be presented and treated in comparison workflows?
+6. How much price history should be retained, and how should it be presented?
+7. Can one item be reused or copied across lists?
+8. Which notifications are required for invitations, new items, votes, and comments?
+9. What privacy, deletion, and data export controls are required?

@@ -2,11 +2,12 @@
 
 ## Prerequisites
 
-- Node.js 24 is recommended, matching the currently installed types;
+- Node.js 24, selected by the repository's `.nvmrc`;
 - Yarn Classic, because the repository uses `yarn.lock` and Yarn 1 workspace syntax.
 
-Versions are not yet pinned through an `.nvmrc`, `.node-version`, or `packageManager` field. If
-reproducibility becomes a concern, formalize this choice in a decision record.
+Use a Node.js version manager such as `nvm` and run `nvm use` from the repository root before
+installing dependencies or starting the applications. Node.js 24 is also enforced through the
+workspace `engines` declarations and CI configuration.
 
 ## Installation and execution
 

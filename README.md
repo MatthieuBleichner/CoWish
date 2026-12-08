@@ -10,7 +10,8 @@ questions are documented in
 
 ## Quick start
 
-Prerequisites: Node.js 24 and Yarn Classic (the repository uses Yarn workspaces).
+Prerequisites: Node.js 24 and Yarn Classic (the repository uses Yarn workspaces). If you use
+`nvm`, run `nvm use` from the repository root to select the pinned runtime.
 
 ```sh
 yarn install

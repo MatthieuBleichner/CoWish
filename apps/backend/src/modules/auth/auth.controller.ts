@@ -15,7 +15,30 @@ export class AuthController {
     response.status(201).json({
       accessToken: data.session.access_token,
       refreshToken: data.session.refresh_token,
-      expiresAt: data.session.expires_at,
+      expiresAt: data.session.expires_at ?? null,
+      user: { id: data.user.id, isAnonymous: data.user.is_anonymous === true }
+    });
+  };
+
+  public refresh = async (request: Request, response: Response): Promise<void> => {
+    const refreshToken = request.body?.refreshToken;
+    if (typeof refreshToken !== 'string' || refreshToken.trim() === '') {
+      response.status(400).json({ error: 'A refresh token is required' });
+      return;
+    }
+
+    const { data, error } = await this.getClient().auth.refreshSession({
+      refresh_token: refreshToken
+    });
+    if (error || !data.session || !data.user) {
+      response.status(401).json({ error: 'The session could not be refreshed' });
+      return;
+    }
+
+    response.status(200).json({
+      accessToken: data.session.access_token,
+      refreshToken: data.session.refresh_token,
+      expiresAt: data.session.expires_at ?? null,
       user: { id: data.user.id, isAnonymous: data.user.is_anonymous === true }
     });
   };

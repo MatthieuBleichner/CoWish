@@ -35,3 +35,10 @@ test('unknown routes return a JSON 404', async () => {
   assert.equal(response.status, 404);
   assert.deepEqual(await response.json(), { error: 'Route not found' });
 });
+
+test('product routes distinguish unauthenticated visitors from authenticated users', async () => {
+  const response = await fetch(`${baseUrl}/api/products`);
+
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), { error: 'Authentication required' });
+});

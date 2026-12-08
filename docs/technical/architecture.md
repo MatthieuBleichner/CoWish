@@ -25,9 +25,9 @@ packages/shared
 
 The frontend is a client-rendered React application built with Vite. It provides a responsive
 introductory page and a `/products` page that consumes `GET /api/products`. There is currently no
-database or authentication. The first external integration is a generic product metadata importer
-based on public structured data. Do not assume technologies for the remaining areas before a
-decision is made.
+database. The first external integration is a generic product metadata importer based on public
+structured data. Backend authentication is provided exclusively by Supabase Auth; the frontend
+currently does not implement an auth client.
 
 ## Current frontend
 
@@ -135,9 +135,10 @@ Public responses must not expose stack traces or secrets.
 - `POST /api/products/refresh` refreshes every imported product and returns each refresh result.
 - `POST /api/products/:id/refresh` fetches a product again and reports `priceChanged` and
   `previousPrice`.
-- `POST /api/products/:id/votes` with an author and `up` or `down` value creates, changes, or
-  removes that author's vote when the same value is submitted again.
-- `POST /api/products/:id/comments` appends an attributed, timestamped comment.
+- `POST /api/products/:id/votes` with `up` or `down` creates, changes, or removes the authenticated
+  user's vote when the same value is submitted again.
+- `POST /api/products/:id/comments` appends an attributed, timestamped comment for the authenticated
+  user.
 
 Product URLs may use any host but must use HTTPS. Known selection parameters (`size` and `variant`)
 are retained; tracking parameters are discarded. The extractor prefers schema.org JSON-LD and
@@ -155,8 +156,13 @@ its refresh value or `rejected` with the product identifier and a safe error mes
 product store returns an empty results array.
 
 Each product stores its votes and comments alongside the imported metadata. Legacy records without
-these collections are read as having empty collections. Until authentication exists, the frontend
-uses `Matthieu` as the author for votes and comments.
+these collections are read as having empty collections. Product API routes require a valid
+Supabase bearer token. Votes and comments use the verified Supabase user ID as author; client-
+supplied authors are ignored. `POST /api/auth/anonymous` creates a real Supabase anonymous user
+and returns its valid Supabase session. `GET /api/auth/session` reports the verified user. A
+request without a valid bearer token is an unauthenticated visitor, not an anonymous user.
+Permanent users use Supabase's configured sign-in flows; Google is reserved for a future provider
+configuration and is not implemented here.
 
 The prototype store defaults to `data/products.json`. The directory is ignored by Git and writes
 replace the file atomically. This is intentionally local, single-process persistence, not a
@@ -223,7 +229,7 @@ Principles to preserve:
 These choices require an explicit decision when the need arises:
 
 - production persistence, migrations, and backup strategy;
-- authentication, authorization, and session management;
+- list authorization and session policy;
 - schema validation and OpenAPI documentation;
 - observability (structured logs, metrics, and traces);
 - hosting, deployment, and environments;

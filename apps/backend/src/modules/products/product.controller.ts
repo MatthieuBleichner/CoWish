@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 
+import type { AuthenticatedRequest } from '../../shared/auth.js';
 import { ProductImportError, ProductNotFoundError, UnsupportedProductUrlError } from './errors.js';
 import { productService, type ProductService } from './product.service.js';
 import type { Product, ProductRefreshResult, ProductVoteValue } from './types.js';
@@ -23,12 +24,10 @@ interface RefreshProductRequestParams {
 }
 
 interface VoteRequestBody {
-  author: string;
   value: ProductVoteValue;
 }
 
 interface CommentRequestBody {
-  author: string;
   message: string;
 }
 
@@ -134,14 +133,15 @@ export class ProductController {
   };
 
   public vote = async (
-    request: Request<RefreshProductRequestParams, Product | ErrorResponse, VoteRequestBody>,
+    request: AuthenticatedRequest &
+      Request<RefreshProductRequestParams, Product | ErrorResponse, VoteRequestBody>,
     response: Response<Product | ErrorResponse>,
     next: NextFunction
   ): Promise<void> => {
-    const author = request.body?.author?.trim();
+    const author = request.authUser?.id;
     const value = request.body?.value;
     if (!author || (value !== 'up' && value !== 'down')) {
-      response.status(400).json({ error: 'An author and a valid vote are required' });
+      response.status(400).json({ error: 'A valid vote is required' });
       return;
     }
     try {
@@ -156,14 +156,15 @@ export class ProductController {
   };
 
   public comment = async (
-    request: Request<RefreshProductRequestParams, Product | ErrorResponse, CommentRequestBody>,
+    request: AuthenticatedRequest &
+      Request<RefreshProductRequestParams, Product | ErrorResponse, CommentRequestBody>,
     response: Response<Product | ErrorResponse>,
     next: NextFunction
   ): Promise<void> => {
-    const author = request.body?.author?.trim();
+    const author = request.authUser?.id;
     const message = request.body?.message?.trim();
     if (!author || !message) {
-      response.status(400).json({ error: 'An author and a comment are required' });
+      response.status(400).json({ error: 'A comment is required' });
       return;
     }
     if (message.length > 1000) {

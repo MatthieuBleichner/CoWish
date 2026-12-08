@@ -147,7 +147,8 @@ Targets and the precise definition of an “active list” are **to be confirmed
 
 ## Priority open questions
 
-1. How are users authenticated, and how does a creator invite members?
+1. How does a creator invite Supabase-authenticated members, including anonymous users upgrading to
+   permanent accounts?
 2. Which roles and permissions exist within a list?
 3. Should votes remain visible to all members, or can a list use private voting?
 4. Can the group mark a winning item or close a decision?

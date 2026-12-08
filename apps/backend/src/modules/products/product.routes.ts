@@ -1,8 +1,11 @@
 import { Router } from 'express';
 
+import { requireAuthentication, supabaseAuthProvider } from '../../shared/auth.js';
 import { productController } from './product.controller.js';
 
 export const productRouter = Router();
+
+productRouter.use(requireAuthentication(supabaseAuthProvider));
 
 productRouter.get('/', productController.list);
 productRouter.post('/import', productController.import);

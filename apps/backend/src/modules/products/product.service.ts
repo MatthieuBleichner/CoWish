@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 
 import { ProductNotFoundError } from './errors.js';
-import { FileFailedProductImportRepository } from './file-failed-import-repository.js';
-import { FileProductRepository } from './file-product-repository.js';
+import { PrismaProductRepository } from './prisma-product-repository.js';
+import { prisma } from '../../shared/prisma.js';
 import { HttpProductExtractor } from './product-extractor.js';
 import type {
   Product,
@@ -14,11 +14,19 @@ import type {
 } from './types.js';
 import { normalizeProductUrl } from './url.js';
 
-const storageDirectory = process.env.VERCEL ? '/tmp/cowish' : 'data';
+const defaultWishlistId = process.env.COWISH_WISHLIST_ID ?? '00000000-0000-0000-0000-000000000001';
+const ownerAuthUserId = process.env.COWISH_OWNER_AUTH_USER_ID;
 
 export type ProductRefreshOutcome =
   | { status: 'fulfilled'; value: ProductRefreshResult }
   | { status: 'rejected'; productId: string; reason: unknown };
+
+const emptyProductRepository: ProductRepository = {
+  list: async () => [],
+  findById: async () => undefined,
+  findBySourceUrl: async () => undefined,
+  save: async () => undefined
+};
 
 export class ProductService {
   public constructor(
@@ -156,11 +164,15 @@ export class ProductService {
 }
 
 export const productService = new ProductService(
-  new FileProductRepository(process.env.PRODUCT_STORE_PATH ?? `${storageDirectory}/products.json`),
+  process.env.NODE_ENV === 'test'
+    ? emptyProductRepository
+    : new PrismaProductRepository(
+        prisma,
+        defaultWishlistId,
+        ownerAuthUserId ?? '00000000-0000-0000-0000-000000000000'
+      ),
   new HttpProductExtractor(),
   () => new Date(),
   randomUUID,
-  new FileFailedProductImportRepository(
-    process.env.FAILED_IMPORT_STORE_PATH ?? `${storageDirectory}/failed-product-imports.json`
-  )
+  { record: async () => undefined }
 );

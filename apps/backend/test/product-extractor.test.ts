@@ -67,6 +67,16 @@ test('falls back to Open Graph product metadata', () => {
   });
 });
 
+test('normalizes currency symbols from structured product metadata', () => {
+  const html = `
+    <meta property="og:title" content="Rug">
+    <meta property="og:price:amount" content="69,00">
+    <meta property="og:price:currency" content="€">
+    <meta property="og:image" content="https://teppana.fr/rug.jpg">`;
+
+  assert.equal(extractProductFromHtml(html, 'https://teppana.fr/products/rug').currency, 'EUR');
+});
+
 test('extracts Amazon product HTML using its ASIN URL and page-specific markup', () => {
   const html = `
     <span id="productTitle"> Brio World &amp; Voyageurs </span>

@@ -17,7 +17,7 @@ apps/backend
         ├── product.controller.ts      HTTP handling and controller export
         ├── product.service.ts         use cases and service dependency wiring
         ├── product-extractor.ts       retailer metadata extraction
-        └── file-product-repository.ts JSON prototype persistence
+        └── prisma-product-repository.ts relational persistence
 
 packages/shared
     └── Cross-application API contract types
@@ -101,10 +101,8 @@ manages server shutdown.
 
 For Vercel, the backend project root is `apps/backend`. `index.ts` exports the same Express
 application as a serverless function, while `src/server.ts` remains the local long-running server
-entry point. Vercel's deployment filesystem is read-only, so the prototype's default JSON stores
-use `/tmp/cowish` when `VERCEL` is set. This storage is temporary and instance-local; a durable
-deployment still requires configuring `PRODUCT_STORE_PATH` and `FAILED_IMPORT_STORE_PATH` to use a
-database-backed implementation or another durable store.
+entry point. Vercel's deployment filesystem is read-only, so the API does not use local filesystem
+persistence; all product data is stored in Supabase PostgreSQL through Prisma.
 
 The API responds with CORS headers so a frontend deployed as a separate Vercel project can call it.
 `CORS_ORIGINS` accepts a comma-separated list of exact frontend origins. It defaults to `*` for the
@@ -170,16 +168,22 @@ visits. Like and comment writes are rate-limited by the backend.
 Permanent users use Supabase's configured sign-in flows; Google is reserved for a future provider
 configuration and is not implemented here.
 
-The prototype store defaults to `data/products.json`. The directory is ignored by Git and writes
-replace the file atomically. This is intentionally local, single-process persistence, not a
-database choice or a production storage design. The repository interface keeps that temporary
-choice outside the import behavior.
+Product persistence uses Prisma against Supabase PostgreSQL. The schema lives in
+`apps/backend/prisma/schema.prisma` and its migrations in `apps/backend/prisma/migrations`.
+Supabase Auth remains the identity provider and the backend uses the verified Supabase user ID
+directly in application ownership and interaction columns. It does not duplicate `auth.users` in a
+public application table. The SQL migration adds foreign keys to Supabase's `auth.users(id)` table;
+Prisma does not model that cross-schema relation. `DATABASE_URL` should use Supabase's pooled
+connection for application traffic and `DIRECT_URL` should use the direct connection for Prisma
+migrations. The repository maps the relational `Wishlist`, `Item`, `PriceObservation`, `Like`, and
+`Comment` tables to the existing product API contract. Product prices remain in major currency
+units in the extractor, domain model, API, and frontend (for example, `284.25` EUR), but are
+stored as integer cents in PostgreSQL (for example, `28425`). The Prisma repository converts
+values at the persistence boundary. No currency conversion is performed.
 
-Failed import attempts for valid HTTPS product URLs are appended to
-`data/failed-product-imports.json` by default. Each entry contains the normalized URL and failure
-time; tracking parameters and internal error details are not retained. The journal uses serialized,
-atomic file replacement and can be relocated with `FAILED_IMPORT_STORE_PATH`. Invalid URLs rejected
-before normalization and background refresh failures are not recorded.
+Failed import attempts are no longer persisted by the prototype. The service keeps the failure
+repository seam so a durable import-attempts table can be added when operational reporting is
+needed; invalid URLs rejected before normalization and background refresh failures are not recorded.
 
 ## Quality and compilation
 
@@ -234,7 +238,7 @@ Principles to preserve:
 
 These choices require an explicit decision when the need arises:
 
-- production persistence, migrations, and backup strategy;
+- production backup and retention strategy;
 - concrete list schema, persistence, ownership, and sharing representation;
 - schema validation and OpenAPI documentation;
 - observability (structured logs, metrics, and traces);

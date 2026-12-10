@@ -1,0 +1,175 @@
+import { PrismaClient, type ItemAvailability, type LikeValue, type Prisma } from '@prisma/client';
+
+import type { Product, ProductRepository, ProductVoteValue } from './types.js';
+
+const availabilityFromDb: Record<ItemAvailability, Product['availability']> = {
+  IN_STOCK: 'in_stock',
+  OUT_OF_STOCK: 'out_of_stock',
+  UNKNOWN: 'unknown'
+};
+
+const availabilityToDb: Record<Product['availability'], ItemAvailability> = {
+  in_stock: 'IN_STOCK',
+  out_of_stock: 'OUT_OF_STOCK',
+  unknown: 'UNKNOWN'
+};
+
+const voteFromDb: Record<LikeValue, ProductVoteValue> = { UP: 'up', DOWN: 'down' };
+const voteToDb: Record<ProductVoteValue, LikeValue> = { up: 'UP', down: 'DOWN' };
+
+const priceToCents = (price: number): number => Math.round(price * 100);
+const priceFromCents = (price: number): number => price / 100;
+
+export class PrismaProductRepository implements ProductRepository {
+  public constructor(
+    private readonly client: PrismaClient,
+    private readonly wishlistId: string,
+    private readonly ownerAuthUserId: string = 'prototype-owner'
+  ) {}
+
+  public async list(): Promise<Product[]> {
+    const items = await this.client.item.findMany({
+      where: { wishlistId: this.wishlistId },
+      include: {
+        priceObservations: { orderBy: { checkedAt: 'asc' } },
+        likes: true,
+        comments: true
+      },
+      orderBy: { createdAt: 'asc' }
+    });
+    return items.map(item => this.toProduct(item));
+  }
+
+  public async findById(id: string): Promise<Product | undefined> {
+    const item = await this.client.item.findFirst({
+      where: { id, wishlistId: this.wishlistId },
+      include: {
+        priceObservations: { orderBy: { checkedAt: 'asc' } },
+        likes: true,
+        comments: true
+      }
+    });
+    return item ? this.toProduct(item) : undefined;
+  }
+
+  public async findBySourceUrl(sourceUrl: string): Promise<Product | undefined> {
+    const item = await this.client.item.findFirst({
+      where: { sourceUrl, wishlistId: this.wishlistId },
+      include: {
+        priceObservations: { orderBy: { checkedAt: 'asc' } },
+        likes: true,
+        comments: true
+      }
+    });
+    return item ? this.toProduct(item) : undefined;
+  }
+
+  public async save(product: Product): Promise<void> {
+    await this.client.$transaction(async tx => {
+      await tx.wishlist.upsert({
+        where: { id: this.wishlistId },
+        update: {},
+        create: { id: this.wishlistId, ownerId: this.ownerAuthUserId }
+      });
+      await tx.item.upsert({
+        where: { id: product.id },
+        update: {
+          sourceUrl: product.sourceUrl,
+          name: product.name,
+          imageUrl: product.imageUrl,
+          price: product.price === null ? null : priceToCents(product.price),
+          currency: product.currency,
+          availability: availabilityToDb[product.availability],
+          createdAt: new Date(product.createdAt),
+          lastCheckedAt: new Date(product.lastCheckedAt)
+        },
+        create: {
+          id: product.id,
+          wishlistId: this.wishlistId,
+          sourceUrl: product.sourceUrl,
+          name: product.name,
+          imageUrl: product.imageUrl,
+          price: product.price === null ? null : priceToCents(product.price),
+          currency: product.currency,
+          availability: availabilityToDb[product.availability],
+          createdAt: new Date(product.createdAt),
+          lastCheckedAt: new Date(product.lastCheckedAt)
+        }
+      });
+      await tx.priceObservation.deleteMany({ where: { itemId: product.id } });
+      if (product.priceHistory.length > 0) {
+        await tx.priceObservation.createMany({
+          data: product.priceHistory.map(observation => ({
+            itemId: product.id,
+            price: priceToCents(observation.price),
+            currency: observation.currency,
+            checkedAt: new Date(observation.checkedAt)
+          }))
+        });
+      }
+      await tx.like.deleteMany({ where: { itemId: product.id } });
+      if (product.votes.length > 0) {
+        await tx.like.createMany({
+          data: product.votes.map(vote => ({
+            id: vote.id,
+            itemId: product.id,
+            userId: vote.author,
+            value: voteToDb[vote.value],
+            createdAt: new Date(vote.createdAt)
+          }))
+        });
+      }
+      await tx.comment.deleteMany({ where: { itemId: product.id } });
+      if (product.comments.length > 0) {
+        await tx.comment.createMany({
+          data: product.comments.map(comment => ({
+            id: comment.id,
+            itemId: product.id,
+            userId: comment.author,
+            message: comment.message,
+            createdAt: new Date(comment.createdAt)
+          }))
+        });
+      }
+    });
+  }
+
+  private toProduct(
+    item: Prisma.ItemGetPayload<{
+      include: {
+        priceObservations: true;
+        likes: true;
+        comments: true;
+      };
+    }>
+  ): Product {
+    return {
+      id: item.id,
+      sourceUrl: item.sourceUrl,
+      name: item.name,
+      imageUrl: item.imageUrl,
+      price: item.price === null ? null : priceFromCents(item.price),
+      currency: item.currency,
+      availability: availabilityFromDb[item.availability],
+      createdAt: item.createdAt.toISOString(),
+      lastCheckedAt: item.lastCheckedAt.toISOString(),
+      priceHistory: item.priceObservations.map(observation => ({
+        price: priceFromCents(observation.price),
+        currency: observation.currency,
+        checkedAt: observation.checkedAt.toISOString()
+      })),
+      votes: item.likes.map(like => ({
+        id: like.id,
+        author: like.userId,
+        value: voteFromDb[like.value],
+        createdAt: like.createdAt.toISOString()
+      })),
+      comments: item.comments.map(comment => ({
+        id: comment.id,
+        author: comment.userId,
+        message: comment.message,
+        createdAt: comment.createdAt.toISOString()
+      }))
+    };
+  }
+}

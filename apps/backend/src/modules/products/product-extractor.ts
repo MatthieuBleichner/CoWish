@@ -13,6 +13,17 @@ const asString = (value: unknown): string | undefined => {
   return undefined;
 };
 
+const normalizeCurrency = (value: string): string => {
+  const normalized = value.trim().toUpperCase();
+  return (
+    {
+      '€': 'EUR',
+      '£': 'GBP',
+      $: 'USD'
+    }[normalized] ?? normalized
+  );
+};
+
 const decodeHtml = (value: string): string =>
   value
     .replaceAll('&amp;', '&')
@@ -231,7 +242,7 @@ export const extractProductFromHtml = (html: string, source: string): ExtractedP
     name: decodeHtml(name),
     imageUrl,
     price: price ?? null,
-    currency: currency?.toUpperCase() ?? null,
+    currency: currency === undefined ? null : normalizeCurrency(currency),
     availability
   };
 };

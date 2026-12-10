@@ -7,8 +7,8 @@
 ## Context
 
 The backend is an Express application with a separate local server entry point. The project needs
-to run on Vercel without opening a long-lived listener, while the product prototype still uses
-local JSON persistence.
+to run on Vercel without opening a long-lived listener, with durable persistence in Supabase
+PostgreSQL.
 
 ## Considered options
 
@@ -19,12 +19,11 @@ local JSON persistence.
 ## Decision
 
 Deploy `apps/backend` as a Vercel project. `index.ts` exports the existing Express app as the
-Function entry point, and `src/server.ts` remains the local development entry point. Until durable
-persistence is implemented, Vercel deployments use `/tmp/cowish` for the prototype's JSON files.
+Function entry point, and `src/server.ts` remains the local development entry point. Vercel does
+not write application data to its local filesystem; Prisma connects to Supabase PostgreSQL.
 
 ## Consequences
 
-The API can be deployed without changing its HTTP routes or local development workflow. Vercel
-Function instances are isolated and their writable `/tmp` storage is temporary, so the JSON store
-is not suitable for production data and may not be shared across requests handled by different
-instances. A durable persistence decision remains required before real user data is stored.
+The API can be deployed without changing its HTTP routes or local development workflow. Prisma
+migrations must be deployed to Supabase before the Function receives traffic, with pooled and direct
+database connection strings configured separately for runtime and migrations.

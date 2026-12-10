@@ -1,0 +1,105 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum ItemAvailability {
+  IN_STOCK
+  OUT_OF_STOCK
+  UNKNOWN
+}
+
+enum LikeValue {
+  UP
+  DOWN
+}
+
+enum WishlistRole {
+  OWNER
+  MEMBER
+  VIEWER
+}
+
+model Wishlist {
+  id            String          @id @default(uuid()) @db.Uuid
+  ownerId       String?         @db.Uuid
+  shareToken    String          @unique @default(uuid()) @db.Uuid
+  isPublic      Boolean         @default(true)
+  name          String
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  items         Item[]
+  participants  WishlistUser[]
+
+  @@index([ownerId])
+}
+
+model WishlistUser {
+  wishlistId String   @db.Uuid
+  userId     String   @db.Uuid
+  role       WishlistRole
+  createdAt  DateTime @default(now())
+  wishlist   Wishlist @relation(fields: [wishlistId], references: [id], onDelete: Cascade)
+
+  @@id([wishlistId, userId])
+  @@index([userId])
+}
+
+model Item {
+  id                String             @id @default(uuid()) @db.Uuid
+  wishlistId        String             @db.Uuid
+  sourceUrl         String             @unique
+  name              String
+  imageUrl          String
+  price             Int?
+  currency          String?
+  availability      ItemAvailability   @default(UNKNOWN)
+  createdAt         DateTime           @default(now())
+  lastCheckedAt     DateTime
+  wishlist          Wishlist           @relation(fields: [wishlistId], references: [id], onDelete: Cascade)
+  priceObservations PriceObservation[]
+  likes             Like[]
+  comments          Comment[]
+
+  @@index([wishlistId])
+}
+
+model PriceObservation {
+  id        String   @id @default(uuid()) @db.Uuid
+  itemId    String   @db.Uuid
+  price     Int
+  currency  String
+  checkedAt DateTime
+  item      Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([itemId, checkedAt])
+}
+
+model Like {
+  id        String    @id @default(uuid()) @db.Uuid
+  itemId    String    @db.Uuid
+  userId    String    @db.Uuid // Supabase Auth user ID
+  value     LikeValue
+  createdAt DateTime  @default(now())
+  item      Item      @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([itemId, userId])
+  @@index([userId])
+}
+
+model Comment {
+  id        String   @id @default(uuid()) @db.Uuid
+  itemId    String   @db.Uuid
+  userId    String   @db.Uuid // Supabase Auth user ID
+  message   String
+  createdAt DateTime @default(now())
+  item      Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([itemId, createdAt])
+  @@index([userId])
+}

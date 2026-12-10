@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { test } from 'node:test';
 
 import { UnsupportedProductUrlError } from '../src/modules/products/errors.js';
-import { FileFailedProductImportRepository } from '../src/modules/products/file-failed-import-repository.js';
-import { FileProductRepository } from '../src/modules/products/file-product-repository.js';
 import { ProductService } from '../src/modules/products/product.service.js';
-import type { ExtractedProduct, ProductExtractor } from '../src/modules/products/types.js';
+import type {
+  ExtractedProduct,
+  Product,
+  ProductExtractor,
+  ProductRepository
+} from '../src/modules/products/types.js';
 import { identifyAmazonProductUrl, normalizeProductUrl } from '../src/modules/products/url.js';
 
 class SequenceExtractor implements ProductExtractor {
@@ -21,12 +21,32 @@ class SequenceExtractor implements ProductExtractor {
   }
 }
 
+class MemoryProductRepository implements ProductRepository {
+  private products: Product[] = [];
+
+  public async list(): Promise<Product[]> {
+    return structuredClone(this.products);
+  }
+
+  public async findById(id: string): Promise<Product | undefined> {
+    return this.products.find(product => product.id === id);
+  }
+
+  public async findBySourceUrl(sourceUrl: string): Promise<Product | undefined> {
+    return this.products.find(product => product.sourceUrl === sourceUrl);
+  }
+
+  public async save(product: Product): Promise<void> {
+    const index = this.products.findIndex(candidate => candidate.id === product.id);
+    if (index === -1) this.products.push(structuredClone(product));
+    else this.products[index] = structuredClone(product);
+  }
+}
+
 test('imports, persists, lists, and refreshes a product with price-change detection', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'cowish-products-'));
-  const storePath = join(directory, 'products.json');
   const dates = [new Date('2026-11-24T10:00:00Z'), new Date('2026-11-25T10:00:00Z')];
   const service = new ProductService(
-    new FileProductRepository(storePath),
+    new MemoryProductRepository(),
     new SequenceExtractor([
       {
         name: 'Tilda',
@@ -65,11 +85,7 @@ test('imports, persists, lists, and refreshes a product with price-change detect
   assert.equal(second.product.priceHistory.length, 2);
   assert.equal((await service.list()).length, 1);
 
-  const persisted = JSON.parse(await readFile(storePath, 'utf8')) as {
-    products: Array<{ availability: string }>;
-  };
-  assert.equal(persisted.products.length, 1);
-  assert.equal(persisted.products[0]?.availability, 'out_of_stock');
+  assert.equal((await service.list())[0]?.availability, 'out_of_stock');
 });
 
 test('rejects missing and non-HTTPS product URLs', () => {
@@ -81,7 +97,6 @@ test('rejects missing and non-HTTPS product URLs', () => {
 });
 
 test('stores one vote per author and append-only attributed comments', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'cowish-products-'));
   const dates = [
     new Date('2026-11-28T10:00:00Z'),
     new Date('2026-11-28T10:01:00Z'),
@@ -90,7 +105,7 @@ test('stores one vote per author and append-only attributed comments', async () 
   ];
   let nextId = 0;
   const service = new ProductService(
-    new FileProductRepository(join(directory, 'products.json')),
+    new MemoryProductRepository(),
     new SequenceExtractor([
       {
         name: 'Shared choice',
@@ -138,15 +153,14 @@ test('recognizes Amazon product URLs by trusted host and ASIN', () => {
 });
 
 test('records a normalized URL when a product import fails', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'cowish-products-'));
-  const failedImportPath = join(directory, 'failed-product-imports.json');
   const expectedError = new Error('Source blocked the import');
+  const failures: { sourceUrl: string; failedAt: string }[] = [];
   const service = new ProductService(
-    new FileProductRepository(join(directory, 'products.json')),
+    new MemoryProductRepository(),
     { extract: async () => Promise.reject(expectedError) },
     () => new Date('2026-11-27T15:00:00Z'),
     () => 'unused-product-id',
-    new FileFailedProductImportRepository(failedImportPath)
+    { record: async failure => failures.push(failure) }
   );
 
   await assert.rejects(
@@ -154,23 +168,15 @@ test('records a normalized URL when a product import fails', async () => {
     expectedError
   );
 
-  const persisted = JSON.parse(await readFile(failedImportPath, 'utf8')) as {
-    version: number;
-    failures: Array<{ sourceUrl: string; failedAt: string }>;
-  };
-  assert.deepEqual(persisted, {
-    version: 1,
-    failures: [
-      {
-        sourceUrl: 'https://shop.example/product?variant=blue',
-        failedAt: '2026-11-27T15:00:00.000Z'
-      }
-    ]
-  });
+  assert.deepEqual(failures, [
+    {
+      sourceUrl: 'https://shop.example/product?variant=blue',
+      failedAt: '2026-11-27T15:00:00.000Z'
+    }
+  ]);
 });
 
 test('imports a product without a price and preserves a known price on a partial refresh', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'cowish-products-'));
   const extractor = new SequenceExtractor([
     {
       name: 'Amazon preview',
@@ -195,7 +201,7 @@ test('imports a product without a price and preserves a known price on a partial
     }
   ]);
   const service = new ProductService(
-    new FileProductRepository(join(directory, 'products.json')),
+    new MemoryProductRepository(),
     extractor,
     () => new Date('2026-11-27T12:00:00Z'),
     () => 'partial-product'
@@ -220,9 +226,8 @@ test('imports a product without a price and preserves a known price on a partial
 });
 
 test('refreshes all imported products', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'cowish-products-'));
   const service = new ProductService(
-    new FileProductRepository(join(directory, 'products.json')),
+    new MemoryProductRepository(),
     new SequenceExtractor([
       {
         name: 'First product',

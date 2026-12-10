@@ -155,8 +155,10 @@ its refresh value or `rejected` with the product identifier and a safe error mes
 product store returns an empty results array.
 
 Each product stores its votes and comments alongside the imported metadata. Legacy records without
-these collections are read as having empty collections. Product API write routes require a valid
-Supabase bearer token. Votes and comments use the verified Supabase user ID as author; client-
+these collections are read as having empty collections. Product import, vote, and comment routes
+require a valid Supabase bearer token. Bulk and single-product metadata refresh routes are public
+because they only refresh existing product data and do not change list membership or user content.
+Votes and comments use the verified Supabase user ID as author; client-
 supplied authors are ignored. `POST /api/auth/anonymous` creates a real Supabase anonymous user
 and accepts a first name that is stored as Supabase user metadata; it returns its valid Supabase
 session. `POST /api/auth/refresh` refreshes an existing Supabase

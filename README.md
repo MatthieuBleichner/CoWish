@@ -29,11 +29,49 @@ curl http://localhost:3000/api/health
 The expected response is `{"status":"ok"}`. Use the `PORT` environment variable to change the
 port.
 
+## Run the backend with Docker
+
+Supabase CLI starts the local Supabase stack, and Docker Compose starts the production-built
+backend connected to that stack. First copy the local environment template and fill it with the
+keys shown by `yarn supabase status`:
+
+```sh
+cp docker/.env.local.example docker/.env.local
+# edit docker/.env.local with the local Supabase keys
+yarn supabase start
+docker compose --env-file docker/.env.local up --build
+curl http://localhost:3000/api/health
+```
+
+To start Supabase and the Docker backend with one command:
+
+```sh
+yarn dev:local
+```
+
+Run the frontend separately with `yarn dev:front`. To stop the backend and Supabase stack:
+
+```sh
+yarn stop:local
+```
+
+Stop the services with `Ctrl-C`, or run `docker compose down`. To remove the local database volume
+managed by Supabase, use `yarn supabase stop`.
+
+Prisma connects to Supabase's local PostgreSQL on port `54322`, while Supabase Auth and its API are
+available on port `54321`. The Supabase CLI owns those services; they are intentionally not
+duplicated in the backend Dockerfile or Compose file.
+
+If port 3000 is already in use, publish the API on another host port, for example
+`BACKEND_PORT=3001 docker compose up --build`.
+
 ## Commands
 
 ```sh
 yarn dev:front     # run the React app in development mode
 yarn dev:back      # run the API in watch mode
+yarn dev:local     # start Supabase and the Docker backend
+yarn stop:local    # stop the Docker backend and Supabase
 yarn build         # build all workspaces
 yarn test          # test all workspaces
 yarn lint          # run static analysis

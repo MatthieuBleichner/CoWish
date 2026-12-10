@@ -22,6 +22,28 @@ yarn dev:front
 The frontend runs on `http://localhost:5173` by default. Run the frontend and backend commands in
 separate terminals when working on both applications.
 
+For a containerized backend connected to the local Supabase stack, run from the repository root:
+
+```sh
+cp docker/.env.local.example docker/.env.local
+# fill docker/.env.local with the keys from `yarn supabase status`
+yarn supabase start
+docker compose --env-file docker/.env.local up --build
+```
+
+The same setup can be started with `yarn dev:local`. Run `yarn dev:front` separately for the
+frontend. Stop both the backend container and the Supabase stack with `yarn stop:local`.
+
+The Supabase CLI owns the local PostgreSQL and Auth services. The Compose setup applies Prisma
+migrations against Supabase's PostgreSQL before starting the API. Use `yarn supabase stop` to stop
+the Supabase stack.
+
+`supabase/seed.sql` creates a local demo user (`demo@cowish.local` / `demo-password`), its demo
+wishlist, and one product priced at `28425` cents (`284.25 EUR`). The Docker backend runs this seed
+after applying Prisma migrations. For a manually started backend, run
+`yarn workspace @cowish/backend db:seed` after `db:migrate`. Supabase's built-in seed hook is
+disabled because it runs before Prisma creates the application tables.
+
 To use a different port:
 
 ```sh
@@ -85,6 +107,9 @@ The only variable currently recognized is:
 
 When adding a variable, document its behavior and add a placeholder value to `.env.example`.
 Never include a real secret there.
+
+Docker Compose receives local Supabase connection values through `docker/.env.local`, which is
+ignored by Git. Never commit the local publishable or secret keys.
 
 ## Trying product import
 

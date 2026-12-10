@@ -11,6 +11,8 @@
   "scripts": {
     "dev:front": "yarn workspace @cowish/frontend dev",
     "dev:back": "yarn workspace @cowish/backend dev",
+    "dev:local": "bash scripts/dev-local.sh",
+    "stop:local": "bash scripts/stop-local.sh",
     "build": "yarn workspaces run build",
     "test": "yarn workspaces run test",
     "audit:dependencies": "yarn audit --groups dependencies",

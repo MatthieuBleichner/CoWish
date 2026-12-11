@@ -18,4 +18,4 @@ RUN yarn workspace @cowish/backend db:generate && yarn workspace @cowish/backend
 
 WORKDIR /app/apps/backend
 EXPOSE 3000
-CMD ["sh", "-c", "yarn db:migrate && yarn db:seed && yarn start"]
+CMD ["sh", "-c", "yarn db:migrate && yarn start"]

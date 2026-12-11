@@ -88,9 +88,9 @@ insert into public."Item" (
 values (
   'c7d4d8c2-f5c1-4ad0-9a7f-7d7e5d89d100',
   'd684a3a9-fdfb-4f67-8c53-7f82401657aa',
-  'https://example.com/products/demo-rug',
+  'https://teppana.fr/products/tapis-tilda-rouge-bordeaux?variant=56656117465468',
   'Demo rug',
-  'https://images.example.com/demo-rug.jpg',
+  'https://teppana.fr/cdn/shop/files/0725_TildaBordeauxrot_Shopify_200x300_939d4ebd-ee58-4f5a-a4c9-09e6c41a91d7_1800x1800.jpg?v=1776679682',
   28425,
   'EUR',
   'IN_STOCK',

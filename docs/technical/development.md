@@ -39,8 +39,10 @@ migrations against Supabase's PostgreSQL before starting the API. Use `yarn supa
 the Supabase stack.
 
 `supabase/seed.sql` creates a local demo user (`demo@cowish.local` / `demo-password`), its demo
-wishlist, and one product priced at `28425` cents (`284.25 EUR`). The Docker backend runs this seed
-after applying Prisma migrations. For a manually started backend, run
+wishlist, and one product priced at `28425` cents (`284.25 EUR`). It is not run when the Docker
+backend starts, so existing local data is preserved. To apply it explicitly, run
+`yarn seed:local`; this starts Supabase if necessary, builds the backend image if needed, and runs
+the seed in a temporary backend container. For a manually started backend, run
 `yarn workspace @cowish/backend db:seed` after `db:migrate`. Supabase's built-in seed hook is
 disabled because it runs before Prisma creates the application tables.
 

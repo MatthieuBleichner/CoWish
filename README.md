@@ -49,6 +49,12 @@ To start Supabase and the Docker backend with one command:
 yarn dev:local
 ```
 
+The local demo data is not loaded automatically. To apply `supabase/seed.sql` explicitly:
+
+```sh
+yarn seed:local
+```
+
 Run the frontend separately with `yarn dev:front`. To stop the backend and Supabase stack:
 
 ```sh
@@ -71,6 +77,7 @@ If port 3000 is already in use, publish the API on another host port, for exampl
 yarn dev:front     # run the React app in development mode
 yarn dev:back      # run the API in watch mode
 yarn dev:local     # start Supabase and the Docker backend
+yarn seed:local    # apply the local demo seed explicitly
 yarn stop:local    # stop the Docker backend and Supabase
 yarn build         # build all workspaces
 yarn test          # test all workspaces

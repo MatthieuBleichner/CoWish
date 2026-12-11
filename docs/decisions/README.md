@@ -58,3 +58,4 @@ Which benefits, costs, risks, and follow-up tasks result from this decision?
 - [0007 — Deploy the backend to Vercel Functions](0007-deploy-backend-to-vercel.md)
 - [0008 — Use Supabase Auth for application identity](0008-use-supabase-auth.md)
 - [0009 — Use Prisma with Supabase PostgreSQL for persistence](0009-use-prisma-supabase-postgres.md)
+- [0010 — Use opaque share tokens for public MVP wishlists](0010-public-mvp-wishlists.md)

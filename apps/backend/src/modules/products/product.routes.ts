@@ -13,6 +13,7 @@ productRouter.post('/refresh', productController.refreshAll);
 productRouter.post('/:id/refresh', productController.refresh);
 
 productRouter.use(requireAuthentication(supabaseAuthProvider));
+// Adding an item requires a verified Supabase session, including an anonymous user.
 productRouter.post('/import', productController.import);
 productRouter.post(
   '/:id/votes',

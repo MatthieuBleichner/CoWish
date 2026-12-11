@@ -60,18 +60,31 @@ on conflict (provider_id, provider) do update set
   identity_data = excluded.identity_data,
   updated_at = excluded.updated_at;
 
-insert into public."Wishlist" ("id", "ownerId", "name", "createdAt", "updatedAt")
+insert into public."Wishlist" ("id", "ownerId", "shareToken", "isPublic", "name", "createdAt", "updatedAt")
 values (
   'd684a3a9-fdfb-4f67-8c53-7f82401657aa',
   '58fbd505-7393-45e1-9f73-219a01727688',
+  'f0c4e7a1-2d72-4b6a-9b1f-3c8a9e5d7b21',
+  true,
   'Demo wishlist',
   now(),
   now()
 )
 on conflict ("id") do update set
   "ownerId" = excluded."ownerId",
+  "shareToken" = excluded."shareToken",
+  "isPublic" = excluded."isPublic",
   "name" = excluded."name",
   "updatedAt" = excluded."updatedAt";
+
+insert into public."WishlistUser" ("wishlistId", "userId", "role")
+values (
+  'd684a3a9-fdfb-4f67-8c53-7f82401657aa',
+  '58fbd505-7393-45e1-9f73-219a01727688',
+  'OWNER'
+)
+on conflict ("wishlistId", "userId") do update set
+  "role" = excluded."role";
 
 insert into public."Item" (
   "id",

@@ -15,7 +15,6 @@ import type {
 import { normalizeProductUrl } from './url.js';
 
 const defaultWishlistId = process.env.COWISH_WISHLIST_ID ?? '00000000-0000-0000-0000-000000000001';
-const ownerAuthUserId = process.env.COWISH_OWNER_AUTH_USER_ID;
 
 export type ProductRefreshOutcome =
   | { status: 'fulfilled'; value: ProductRefreshResult }
@@ -166,11 +165,7 @@ export class ProductService {
 export const productService = new ProductService(
   process.env.NODE_ENV === 'test'
     ? emptyProductRepository
-    : new PrismaProductRepository(
-        prisma,
-        defaultWishlistId,
-        ownerAuthUserId ?? '00000000-0000-0000-0000-000000000000'
-      ),
+    : new PrismaProductRepository(prisma, defaultWishlistId),
   new HttpProductExtractor(),
   () => new Date(),
   randomUUID,

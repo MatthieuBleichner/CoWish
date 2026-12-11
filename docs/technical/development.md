@@ -123,8 +123,9 @@ curl -X POST http://localhost:3000/api/products/import \
   -d '{"url":"https://ruggable.eu/fr/products/farrow-ivory-brown-easy-care-wool-rug?size=185x275"}'
 ```
 
-List products with `GET /api/products`. Product reads are public; write operations require a
-Supabase bearer token. Refresh one using the returned identifier:
+List products with `GET /api/products`. Product reads are public for the configured shared MVP
+list; imports, votes, and comments require a Supabase bearer token. An anonymous Supabase session
+is sufficient for these writes. Refresh one using the returned identifier:
 
 ```sh
 curl -X POST http://localhost:3000/api/products/PRODUCT_ID/refresh

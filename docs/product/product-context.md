@@ -62,7 +62,9 @@ Whether CoWish needs an explicit “decision made” state is **to be confirmed*
 The MVP should support the complete collaborative shortlisting loop:
 
 - create, rename, and access a topic-based list;
-- invite other people to a private shared list;
+- create a public shared list without authentication;
+- share a list through an opaque URL and let authenticated users holding that URL add candidate
+  items;
 - add, edit, and remove candidate items;
 - associate an item with at least a name, source URL, price, image, and free-form key
   characteristics;
@@ -113,7 +115,11 @@ Unless validated as necessary for the MVP, the following are out of initial scop
 - A list may contain candidates from different external sources.
 - An item belongs to exactly one list in the MVP.
 - Votes and comments are attached to a specific item and attributed to a member.
-- List content is shared: members see the same candidates, votes, and comments.
+- List content is shared: contributors see the same candidates, votes, and comments.
+- Public MVP lists do not appear in a directory or sequential-ID lookup. Access is granted by a
+  high-entropy share token in the URL.
+- Creating a list does not require authentication. Adding an item, liking, and commenting require
+  a verified Supabase user, including an anonymous Supabase user.
 - Removing a member's content, changing another member's content, and list ownership transfer are
   **to be confirmed**.
 - Voting uses a thumbs-up/thumbs-down model. A member may have one vote per item, may change it,
@@ -128,16 +134,18 @@ authentication context.
 Authorization is enforced by the Node.js backend and must not depend on frontend restrictions. The
 initial MVP permission model is:
 
-| Action                              | Visitor | Anonymous user | Permanent user |
-| ----------------------------------- | ------- | -------------- | -------------- |
-| View an accessible shared list      | Yes     | Yes            | Yes            |
-| Like an item                        | No      | Yes            | Yes            |
-| Comment on an item                  | No      | Yes            | Yes            |
-| Delete own like                     | No      | Yes            | Yes            |
-| Edit or delete own comment          | No      | Yes            | Yes            |
-| Create, edit, or delete own list    | No      | No             | Yes            |
-| Edit another user's list            | No      | No             | No             |
-| Access an unauthorized private list | No      | No             | No             |
+| Action                              | Visitor | Anonymous user | Permanent user  |
+| ----------------------------------- | ------- | -------------- | --------------- |
+| View an accessible shared list      | Yes     | Yes            | Yes             |
+| Like an item                        | No      | Yes            | Yes             |
+| Comment on an item                  | No      | Yes            | Yes             |
+| Delete own like                     | No      | Yes            | Yes             |
+| Edit or delete own comment          | No      | Yes            | Yes             |
+| Create a public list                | Yes     | Yes            | Yes             |
+| Add an item to an accessible list   | No      | Yes            | Yes             |
+| Edit or delete own list             | No      | No             | To be confirmed |
+| Edit another user's list            | No      | No             | No              |
+| Access an unauthorized private list | No      | No             | No              |
 
 Every resource operation must authorize against the verified user ID and the resource's ownership
 or sharing configuration. Nested items, likes, and comments must first be authorized through their
@@ -161,8 +169,9 @@ Targets and the precise definition of an “active list” are **to be confirmed
 
 ## Product constraints
 
-- Lists are expected to be private by default because they may expose personal interests, travel
-  plans, or spending intentions.
+- MVP lists are public to anyone who has the opaque share URL. They are not discoverable through
+  sequential IDs or a public directory. Private lists remain a later capability and will require
+  authentication to add items.
 - Source URLs may come from arbitrary retailer and booking websites.
 - Prices may use different currencies; conversion behavior is **to be confirmed**.
 - Mobile use is important because links are frequently shared from shopping and travel apps;

@@ -155,9 +155,10 @@ its refresh value or `rejected` with the product identifier and a safe error mes
 product store returns an empty results array.
 
 Each product stores its votes and comments alongside the imported metadata. Legacy records without
-these collections are read as having empty collections. Product import, vote, and comment routes
-require a valid Supabase bearer token. Bulk and single-product metadata refresh routes are public
+these collections are read as having empty collections. Vote and comment routes require a valid
+Supabase bearer token. Bulk and single-product metadata refresh routes are public
 because they only refresh existing product data and do not change list membership or user content.
+Product import requires a valid Supabase bearer token; an anonymous Supabase session is sufficient.
 Votes and comments use the verified Supabase user ID as author; client-
 supplied authors are ignored. `POST /api/auth/anonymous` creates a real Supabase anonymous user
 and accepts a first name that is stored as Supabase user metadata; it returns its valid Supabase
@@ -177,11 +178,17 @@ directly in application ownership and interaction columns. It does not duplicate
 public application table. The SQL migration adds foreign keys to Supabase's `auth.users(id)` table;
 Prisma does not model that cross-schema relation. `DATABASE_URL` should use Supabase's pooled
 connection for application traffic and `DIRECT_URL` should use the direct connection for Prisma
-migrations. The repository maps the relational `Wishlist`, `Item`, `PriceObservation`, `Like`, and
-`Comment` tables to the existing product API contract. Product prices remain in major currency
-units in the extractor, domain model, API, and frontend (for example, `284.25` EUR), but are
-stored as integer cents in PostgreSQL (for example, `28425`). The Prisma repository converts
-values at the persistence boundary. No currency conversion is performed.
+migrations. The repository maps the relational `Wishlist`, `WishlistUser`, `Item`,
+`PriceObservation`, `Like`, and `Comment` tables to the existing product API contract. A wishlist
+has a nullable owner for unauthenticated MVP creation and a random opaque `shareToken` used in
+public URLs; the internal UUID is never used as a discoverable list URL. `WishlistUser` is
+populated from likes and comments to record contributing users without duplicating Supabase Auth;
+its `WishlistRole` also supports future owner/member/viewer authorization. `isPublic` distinguishes
+the current public MVP lists from future private lists.
+Product prices remain in major currency units in the extractor, domain model, API, and frontend
+(for example, `284.25` EUR), but are stored as integer cents in PostgreSQL (for example, `28425`).
+The Prisma repository converts values at the persistence boundary. No currency conversion is
+performed.
 
 Failed import attempts are no longer persisted by the prototype. The service keeps the failure
 repository seam so a durable import-attempts table can be added when operational reporting is

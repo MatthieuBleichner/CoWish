@@ -23,8 +23,7 @@ const priceFromCents = (price: number): number => price / 100;
 export class PrismaProductRepository implements ProductRepository {
   public constructor(
     private readonly client: PrismaClient,
-    private readonly wishlistId: string,
-    private readonly ownerAuthUserId: string = 'prototype-owner'
+    private readonly wishlistId: string
   ) {}
 
   public async list(): Promise<Product[]> {
@@ -66,11 +65,6 @@ export class PrismaProductRepository implements ProductRepository {
 
   public async save(product: Product): Promise<void> {
     await this.client.$transaction(async tx => {
-      await tx.wishlist.upsert({
-        where: { id: this.wishlistId },
-        update: {},
-        create: { id: this.wishlistId, ownerId: this.ownerAuthUserId }
-      });
       await tx.item.upsert({
         where: { id: product.id },
         update: {
@@ -129,6 +123,18 @@ export class PrismaProductRepository implements ProductRepository {
             message: comment.message,
             createdAt: new Date(comment.createdAt)
           }))
+        });
+      }
+
+      const participantIds = new Set([
+        ...product.votes.map(vote => vote.author),
+        ...product.comments.map(comment => comment.author)
+      ]);
+      for (const userId of participantIds) {
+        await tx.wishlistUser.upsert({
+          where: { wishlistId_userId: { wishlistId: this.wishlistId, userId } },
+          update: {},
+          create: { wishlistId: this.wishlistId, userId, role: 'MEMBER' }
         });
       }
     });

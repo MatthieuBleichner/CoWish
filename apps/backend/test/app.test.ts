@@ -42,3 +42,14 @@ test('visitors can consult the public product collection', async () => {
   assert.equal(response.status, 200);
   assert.ok(Array.isArray((await response.json()).products));
 });
+
+test('visitors cannot add a product without a Supabase session', async () => {
+  const response = await fetch(`${baseUrl}/api/products/import`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ url: 'https://shop.example/products/item' })
+  });
+
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), { error: 'Authentication required' });
+});

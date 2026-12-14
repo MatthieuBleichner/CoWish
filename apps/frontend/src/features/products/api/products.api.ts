@@ -68,8 +68,11 @@ const isProduct = (value: unknown): value is Product => {
   );
 };
 
-export async function fetchProducts(signal?: AbortSignal): Promise<Product[]> {
-  const body = await getJson('/api/products', signal);
+const productsPath = (wishlistId: string, suffix = '') =>
+  `/api/wishlists/${encodeURIComponent(wishlistId)}/products${suffix}`;
+
+export async function fetchProducts(wishlistId: string, signal?: AbortSignal): Promise<Product[]> {
+  const body = await getJson(productsPath(wishlistId), signal);
   if (!body || typeof body !== 'object') throw new Error('Invalid products response');
   const products = (body as Record<string, unknown>).products;
   if (!Array.isArray(products) || !products.every(isProduct)) {
@@ -84,24 +87,36 @@ async function postProduct(path: string, body: unknown): Promise<Product> {
   return response;
 }
 
-export function voteOnProduct(productId: string, value: ProductVoteValue): Promise<Product> {
-  return postProduct(`/api/products/${encodeURIComponent(productId)}/votes`, { value });
+export function voteOnProduct(
+  wishlistId: string,
+  productId: string,
+  value: ProductVoteValue
+): Promise<Product> {
+  return postProduct(productsPath(wishlistId, `/${encodeURIComponent(productId)}/votes`), {
+    value
+  });
 }
 
-export function commentOnProduct(productId: string, message: string): Promise<Product> {
-  return postProduct(`/api/products/${encodeURIComponent(productId)}/comments`, { message });
+export function commentOnProduct(
+  wishlistId: string,
+  productId: string,
+  message: string
+): Promise<Product> {
+  return postProduct(productsPath(wishlistId, `/${encodeURIComponent(productId)}/comments`), {
+    message
+  });
 }
 
-export async function importProduct(url: string): Promise<Product> {
-  const body = await postJson('/api/products/import', { url });
+export async function importProduct(wishlistId: string, url: string): Promise<Product> {
+  const body = await postJson(productsPath(wishlistId, '/import'), { url });
   if (!body || typeof body !== 'object') throw new Error('Invalid product import response');
   const product = (body as Record<string, unknown>).product;
   if (!isProduct(product)) throw new Error('Invalid product import response');
   return product;
 }
 
-export async function refreshProducts(): Promise<void> {
-  const body = await postJson('/api/products/refresh', {});
+export async function refreshProducts(wishlistId: string): Promise<void> {
+  const body = await postJson(productsPath(wishlistId, '/refresh'), {});
   if (!body || typeof body !== 'object') throw new Error('Invalid product refresh response');
   const results = (body as Record<string, unknown>).results;
   if (
@@ -121,8 +136,8 @@ export async function refreshProducts(): Promise<void> {
   }
 }
 
-export const productsQueryOptions = () =>
+export const productsQueryOptions = (wishlistId: string) =>
   queryOptions({
-    queryKey: ['products'],
-    queryFn: ({ signal }) => fetchProducts(signal)
+    queryKey: ['products', wishlistId],
+    queryFn: ({ signal }) => fetchProducts(wishlistId, signal)
   });

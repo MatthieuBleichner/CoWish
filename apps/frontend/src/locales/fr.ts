@@ -6,7 +6,7 @@ export const fr = {
   },
   navigation: {
     home: 'Accueil CoWish',
-    products: 'Ma liste',
+    wishlists: 'Mes listes',
     howItWorks: 'Comment ça marche',
     language: 'Langue',
     english: 'Anglais',
@@ -15,6 +15,7 @@ export const fr = {
   products: {
     metadataTitle: 'Produits — CoWish',
     backHome: 'Retour à l’accueil',
+    backLists: 'Retour à mes listes',
     eyebrow: 'Catalogue de produits',
     title: 'Toutes les options envisagées.',
     introduction: 'Parcourez chaque produit importé et les informations collectées à la source.',
@@ -22,7 +23,7 @@ export const fr = {
     emptyTitle: 'Aucun produit pour le moment',
     emptyDescription: 'Les produits importés apparaîtront ici avec leurs dernières informations.',
     errorTitle: 'Impossible de charger les produits',
-    errorDescription: 'Vérifiez que l’API CoWish fonctionne, puis réessayez.',
+    errorDescription: 'Authentifiez-vous, puis réessayez.',
     retry: 'Réessayer',
     refresh: {
       action: 'Actualiser les produits',
@@ -68,6 +69,21 @@ export const fr = {
       out_of_stock: 'Rupture de stock',
       unknown: 'Disponibilité inconnue'
     }
+  },
+  wishlists: {
+    metadataTitle: 'Mes listes — CoWish',
+    backHome: 'Retour à l’accueil',
+    eyebrow: 'Vos décisions en cours',
+    title: 'Mes listes',
+    introduction: 'Retrouvez ici toutes les listes auxquelles vous participez.',
+    loading: 'Chargement de vos listes…',
+    emptyTitle: 'Aucune liste pour le moment',
+    emptyDescription: 'Vos listes apparaîtront ici dès que vous en aurez créé une.',
+    errorTitle: 'Impossible de charger vos listes',
+    errorDescription: 'Vérifiez que l’API CoWish fonctionne, puis réessayez.',
+    itemCount_one: '{{count}} option',
+    itemCount_other: '{{count}} options',
+    updatedAt: 'Mise à jour le {{date}}'
   },
   hero: {
     eyebrow: 'Les choix partagés, en plus simple',

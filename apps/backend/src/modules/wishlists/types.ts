@@ -1,9 +1,6 @@
-export interface WishlistSummary {
-  id: string;
-  name: string;
-  itemCount: number;
-  updatedAt: string;
-}
+import type { WishlistSummary } from '@cowish/shared';
+
+export type { WishlistSummary } from '@cowish/shared';
 
 export interface CreateWishlistInput {
   id: string;

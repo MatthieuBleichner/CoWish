@@ -13,7 +13,10 @@ import { createQueryClient } from '../src/api/query-client';
 
 const renderApp = (route = '/', products?: Product[]) => {
   const queryClient = createQueryClient();
-  if (products) queryClient.setQueryData(['products'], products);
+  if (products) {
+    queryClient.setQueryData(['products'], products);
+    queryClient.setQueryData(['products', 'wishlist-1'], products);
+  }
   return renderToStaticMarkup(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[route]}>
@@ -44,22 +47,31 @@ test('provides navigation and an accessible language switcher', async () => {
   const markup = renderApp();
 
   assert.match(markup, /href="#how-it-works"/);
-  assert.match(markup, /href="\/products"/);
+  assert.match(markup, /href="\/lists"/);
   assert.match(markup, /id="how-it-works"/);
   assert.match(markup, /data-testid="language-switcher"/);
   assert.match(markup, /aria-pressed="true"/);
 });
 
-test('renders the product library at /products', async () => {
+test('renders the current user wishlist page at /lists', async () => {
   await i18n.changeLanguage('en');
-  const markup = renderApp('/products');
+  const markup = renderApp('/lists');
+
+  assert.match(markup, /data-testid="wishlists-page"/);
+  assert.match(markup, /data-testid="wishlists-loading"/);
+  assert.match(markup, /My lists/);
+});
+
+test('renders the product library for a selected wishlist', async () => {
+  await i18n.changeLanguage('en');
+  const markup = renderApp('/lists/wishlist-1/products');
 
   assert.match(markup, /data-testid="products-page"/);
   assert.match(markup, /data-testid="product-import-form"/);
   assert.match(markup, /type="url"/);
   assert.match(markup, /Add product/);
   assert.match(markup, /data-testid="products-loading"/);
-  assert.match(markup, /href="\/"/);
+  assert.match(markup, /href="\/lists"/);
 });
 
 test('displays useful product information without technical metadata', async () => {
@@ -128,7 +140,7 @@ test('shows the latest refresh time and a refresh button', async () => {
     comments: []
   };
 
-  const markup = renderApp('/products', [product]);
+  const markup = renderApp('/lists/wishlist-1/products', [product]);
 
   assert.match(markup, /data-testid="products-refresh-controls"/);
   assert.match(markup, /data-testid="products-refresh-button"/);

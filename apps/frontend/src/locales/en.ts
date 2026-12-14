@@ -5,7 +5,7 @@ export const en = {
   },
   navigation: {
     home: 'CoWish home',
-    products: 'My products',
+    wishlists: 'My lists',
     howItWorks: 'How it works',
     language: 'Language',
     english: 'English',
@@ -14,6 +14,7 @@ export const en = {
   products: {
     metadataTitle: 'Products — CoWish',
     backHome: 'Back to home',
+    backLists: 'Back to my lists',
     eyebrow: 'Product library',
     title: 'Everything you’re considering.',
     introduction: 'Browse every imported product and the details collected from its source.',
@@ -21,7 +22,7 @@ export const en = {
     emptyTitle: 'No products yet',
     emptyDescription: 'Imported products will appear here with their latest metadata.',
     errorTitle: 'Products could not be loaded',
-    errorDescription: 'Check that the CoWish API is running, then try again.',
+    errorDescription: 'Authenticate, then try again.',
     retry: 'Try again',
     refresh: {
       action: 'Refresh products',
@@ -66,6 +67,21 @@ export const en = {
       out_of_stock: 'Out of stock',
       unknown: 'Availability unknown'
     }
+  },
+  wishlists: {
+    metadataTitle: 'My lists — CoWish',
+    backHome: 'Back to home',
+    eyebrow: 'Your decisions in progress',
+    title: 'My lists',
+    introduction: 'Find every list you participate in, all in one place.',
+    loading: 'Loading your lists…',
+    emptyTitle: 'No lists yet',
+    emptyDescription: 'Your lists will appear here as soon as you create one.',
+    errorTitle: 'Your lists could not be loaded',
+    errorDescription: 'Check that the CoWish API is running, then try again.',
+    itemCount_one: '{{count}} option',
+    itemCount_other: '{{count}} options',
+    updatedAt: 'Updated on {{date}}'
   },
   hero: {
     eyebrow: 'Shared choices, made simpler',

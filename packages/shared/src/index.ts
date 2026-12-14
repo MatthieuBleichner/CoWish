@@ -22,6 +22,13 @@ export interface ProductComment {
   createdAt: string;
 }
 
+export interface WishlistSummary {
+  id: string;
+  name: string;
+  itemCount: number;
+  updatedAt: string;
+}
+
 export interface Product {
   id: string;
   name: string;

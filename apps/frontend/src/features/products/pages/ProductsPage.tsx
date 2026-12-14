@@ -15,7 +15,7 @@ import Typography from '@mui/material/Typography';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import {
   commentOnProduct,
   importProduct,
@@ -54,6 +54,7 @@ const RefreshIcon = () => (
 );
 
 export function ProductsPage() {
+  const { wishlistId } = useParams<{ wishlistId: string }>();
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage === 'fr' ? 'fr' : 'en';
   const queryClient = useQueryClient();
@@ -64,36 +65,39 @@ export function ProductsPage() {
   const [authError, setAuthError] = useState(false);
   const [isAuthenticating, setIsAuthenticating] = useState(false);
   const [pendingAction, setPendingAction] = useState<(() => Promise<void>) | null>(null);
-  const productsQuery = useQuery(productsQueryOptions());
+  const productsQuery = useQuery({
+    ...productsQueryOptions(wishlistId ?? ''),
+    enabled: Boolean(wishlistId)
+  });
   const importMutation = useMutation({
-    mutationFn: importProduct,
+    mutationFn: (url: string) => importProduct(wishlistId ?? '', url),
     onSuccess: async () => {
       setProductUrl('');
-      await queryClient.invalidateQueries({ queryKey: ['products'] });
+      await queryClient.invalidateQueries({ queryKey: ['products', wishlistId] });
     }
   });
   const refreshMutation = useMutation({
-    mutationFn: refreshProducts,
+    mutationFn: () => refreshProducts(wishlistId ?? ''),
     onSettled: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['products'] });
+      await queryClient.invalidateQueries({ queryKey: ['products', wishlistId] });
     }
   });
   const voteMutation = useMutation({
     mutationFn: ({ productId, value }: { productId: string; value: ProductVoteValue }) =>
-      voteOnProduct(productId, value),
+      voteOnProduct(wishlistId ?? '', productId, value),
     onSuccess: product => {
       setAuthor(getStoredUserId());
-      queryClient.setQueryData(['products'], (products: typeof productsQuery.data) =>
+      queryClient.setQueryData(['products', wishlistId], (products: typeof productsQuery.data) =>
         products?.map(item => (item.id === product.id ? product : item))
       );
     }
   });
   const commentMutation = useMutation({
     mutationFn: ({ productId, message }: { productId: string; message: string }) =>
-      commentOnProduct(productId, message),
+      commentOnProduct(wishlistId ?? '', productId, message),
     onSuccess: product => {
       setAuthor(getStoredUserId());
-      queryClient.setQueryData(['products'], (products: typeof productsQuery.data) =>
+      queryClient.setQueryData(['products', wishlistId], (products: typeof productsQuery.data) =>
         products?.map(item => (item.id === product.id ? product : item))
       );
     }
@@ -181,8 +185,8 @@ export function ProductsPage() {
           justifyContent: 'space-between'
         }}
       >
-        <Button component={Link} to="/" color="secondary" startIcon={<ArrowIcon />}>
-          {t('products.backHome')}
+        <Button component={Link} to="/lists" color="secondary" startIcon={<ArrowIcon />}>
+          {t('products.backLists')}
         </Button>
         <Typography variant="h6" sx={{ fontWeight: 700, letterSpacing: '-0.04em' }}>
           CoWish

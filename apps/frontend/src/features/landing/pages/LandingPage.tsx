@@ -75,11 +75,11 @@ export function LandingPage() {
         <Stack direction="row" spacing={{ xs: 1, sm: 3 }} sx={{ alignItems: 'center' }}>
           <Button
             component={RouterLink}
-            to="/products"
+            to="/lists"
             color="secondary"
             sx={{ display: { xs: 'none', sm: 'inline-flex' } }}
           >
-            {t('navigation.products')}
+            {t('navigation.wishlists')}
           </Button>
           <Button
             component="a"

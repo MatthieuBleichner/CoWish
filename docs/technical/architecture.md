@@ -24,8 +24,8 @@ packages/shared
 ```
 
 The frontend is a client-rendered React application built with Vite. It provides a responsive
-introductory page and a `/products` page that consumes `GET /api/products`. There is currently no
-database. The first external integration is a generic product metadata importer based on public
+introductory page, a `/lists` page for the current user's participating lists, and a
+`/lists/:wishlistId/products` page that consumes the list-scoped product API. The first external integration is a generic product metadata importer based on public
 structured data. Backend authentication is provided exclusively by Supabase Auth. The frontend
 will send Supabase access tokens with protected API requests. Authorization is centralized in the
 backend and is evaluated against verified user identity plus resource ownership or sharing rules.
@@ -46,11 +46,11 @@ backend and is evaluated against verified user identity plus resource ownership 
   product library showing imported product metadata, availability, and price history.
 
 The product library uses TanStack Query over a small runtime-validated API client. Its URL form
-imports a product through `POST /api/products/import` and refreshes the product query after a
+imports a product through `POST /api/wishlists/:wishlistId/products/import` and refreshes the product query after a
 successful import. A refresh control displays the latest product check time and calls
-`POST /api/products/refresh`; the product query is reloaded after every attempt so partial bulk
+`POST /api/wishlists/:wishlistId/products/refresh`; the product query is reloaded after every attempt so partial bulk
 refresh successes remain visible. `BrowserRouter` provides client-side navigation between the introductory page
-and `/products`. Vite proxies `/api` requests to the backend on port `3000` during local
+and `/lists/:wishlistId/products`. Vite proxies `/api` requests to the backend on port `3000` during local
 development. API requests are prefixed with the optional `VITE_API_URL` environment variable; when
 it is empty, requests remain relative and use the local proxy or a same-origin production
 deployment. For a separately deployed backend, set `VITE_API_URL` to its origin, such as
@@ -82,6 +82,10 @@ src/
 ```
 
 Only UI reused across multiple features should be promoted to a root-level `components` folder.
+
+The `/lists` page calls the authenticated `GET /api/wishlists` endpoint and displays the current
+user's participating lists. Anonymous Supabase users and permanent users are both valid
+authenticated users; unauthenticated visitors cannot read the collection.
 
 The introductory page remains a public entry point. Protected data-fetching and browser-level
 authentication behavior should be introduced with the corresponding MVP resource use case.
@@ -126,17 +130,23 @@ Public responses must not expose stack traces or secrets.
 
 ### Product import prototype
 
-- `POST /api/products/import` with `{"url":"https://..."}` imports a supported URL. Importing an
+### Wishlist collection
+
+- `GET /api/wishlists` lists the authenticated user's participating lists as `{ id, name, itemCount,
+updatedAt }`, ordered by most recently updated. It returns `401` without a valid Supabase bearer
+  token. The `WishlistUser` pivot controls access and stores the user's role on each list.
+
+- `POST /api/wishlists/:wishlistId/products/import` with `{"url":"https://..."}` imports a supported URL. Importing an
   already-known normalized URL refreshes it instead of creating a duplicate.
-- `GET /api/products` lists imported products, their availability (`in_stock`, `out_of_stock`, or
+- `GET /api/wishlists/:wishlistId/products` lists imported products, their availability (`in_stock`, `out_of_stock`, or
   `unknown` when the source does not expose it), and their price observations. This read is public
   for accessible shared content.
-- `POST /api/products/refresh` refreshes every imported product and returns each refresh result.
-- `POST /api/products/:id/refresh` fetches a product again and reports `priceChanged` and
+- `POST /api/wishlists/:wishlistId/products/refresh` refreshes every imported product and returns each refresh result.
+- `POST /api/wishlists/:wishlistId/products/:id/refresh` fetches a product again and reports `priceChanged` and
   `previousPrice`.
-- `POST /api/products/:id/votes` with `up` or `down` creates, changes, or removes the authenticated
+- `POST /api/wishlists/:wishlistId/products/:id/votes` with `up` or `down` creates, changes, or removes the authenticated
   user's vote when the same value is submitted again.
-- `POST /api/products/:id/comments` appends an attributed, timestamped comment for the authenticated
+- `POST /api/wishlists/:wishlistId/products/:id/comments` appends an attributed, timestamped comment for the authenticated
   user.
 
 Product URLs may use any host but must use HTTPS. Known selection parameters (`size` and `variant`)
@@ -155,10 +165,9 @@ its refresh value or `rejected` with the product identifier and a safe error mes
 product store returns an empty results array.
 
 Each product stores its votes and comments alongside the imported metadata. Legacy records without
-these collections are read as having empty collections. Vote and comment routes require a valid
-Supabase bearer token. Bulk and single-product metadata refresh routes are public
+these collections are read as having empty collections. Product import, vote, and comment routes
+require a valid Supabase bearer token. Bulk and single-product metadata refresh routes are public
 because they only refresh existing product data and do not change list membership or user content.
-Product import requires a valid Supabase bearer token; an anonymous Supabase session is sufficient.
 Votes and comments use the verified Supabase user ID as author; client-
 supplied authors are ignored. `POST /api/auth/anonymous` creates a real Supabase anonymous user
 and accepts a first name that is stored as Supabase user metadata; it returns its valid Supabase
@@ -178,17 +187,11 @@ directly in application ownership and interaction columns. It does not duplicate
 public application table. The SQL migration adds foreign keys to Supabase's `auth.users(id)` table;
 Prisma does not model that cross-schema relation. `DATABASE_URL` should use Supabase's pooled
 connection for application traffic and `DIRECT_URL` should use the direct connection for Prisma
-migrations. The repository maps the relational `Wishlist`, `WishlistUser`, `Item`,
-`PriceObservation`, `Like`, and `Comment` tables to the existing product API contract. A wishlist
-has a nullable owner for unauthenticated MVP creation and a random opaque `shareToken` used in
-public URLs; the internal UUID is never used as a discoverable list URL. `WishlistUser` is
-populated from likes and comments to record contributing users without duplicating Supabase Auth;
-its `WishlistRole` also supports future owner/member/viewer authorization. `isPublic` distinguishes
-the current public MVP lists from future private lists.
-Product prices remain in major currency units in the extractor, domain model, API, and frontend
-(for example, `284.25` EUR), but are stored as integer cents in PostgreSQL (for example, `28425`).
-The Prisma repository converts values at the persistence boundary. No currency conversion is
-performed.
+migrations. The repository maps the relational `Wishlist`, `Item`, `PriceObservation`, `Like`, and
+`Comment` tables to the existing product API contract. Product prices remain in major currency
+units in the extractor, domain model, API, and frontend (for example, `284.25` EUR), but are
+stored as integer cents in PostgreSQL (for example, `28425`). The Prisma repository converts
+values at the persistence boundary. No currency conversion is performed.
 
 Failed import attempts are no longer persisted by the prototype. The service keeps the failure
 repository seam so a durable import-attempts table can be added when operational reporting is

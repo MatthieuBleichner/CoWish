@@ -2,7 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 
 import type { AuthenticatedRequest } from '../../shared/auth.js';
 import { ProductImportError, ProductNotFoundError, UnsupportedProductUrlError } from './errors.js';
-import { productService, type ProductService } from './product.service.js';
+import { productServiceFactory, type ProductServiceFactory } from './product.service.js';
 import type { Product, ProductRefreshResult, ProductVoteValue } from './types.js';
 
 interface ErrorResponse {
@@ -20,6 +20,7 @@ interface ImportProductRequestBody {
 type ImportProductResponse = ProductRefreshResult | ErrorResponse;
 
 interface RefreshProductRequestParams {
+  wishlistId: string;
   id: string;
 }
 
@@ -45,22 +46,28 @@ const errorMessage = (reason: unknown): string =>
   reason instanceof Error ? reason.message : 'Product refresh failed';
 
 export class ProductController {
-  public constructor(private readonly service: ProductService) {}
+  public constructor(private readonly serviceFactory: ProductServiceFactory) {}
+
+  private serviceFor(request: Request<{ wishlistId?: string }>): ReturnType<ProductServiceFactory> {
+    const wishlistId = request.params.wishlistId;
+    if (!wishlistId) throw new Error('A wishlist identifier is required');
+    return this.serviceFactory(wishlistId);
+  }
 
   public list = async (
-    _request: Request,
+    request: Request<{ wishlistId?: string }>,
     response: Response<ListProductsResponse>,
     next: NextFunction
   ): Promise<void> => {
     try {
-      response.status(200).json({ products: await this.service.list() });
+      response.status(200).json({ products: await this.serviceFor(request).list() });
     } catch (error) {
       next(error);
     }
   };
 
   public import = async (
-    request: Request<Record<string, never>, ImportProductResponse, ImportProductRequestBody>,
+    request: Request<{ wishlistId?: string }, ImportProductResponse, ImportProductRequestBody>,
     response: Response<ImportProductResponse>,
     next: NextFunction
   ): Promise<void> => {
@@ -70,7 +77,7 @@ export class ProductController {
     }
 
     try {
-      const result = await this.service.import(request.body.url);
+      const result = await this.serviceFor(request).import(request.body.url);
       response.status(result.previousPrice === null ? 201 : 200).json(result);
     } catch (error) {
       if (error instanceof UnsupportedProductUrlError) {
@@ -97,7 +104,7 @@ export class ProductController {
     }
 
     try {
-      response.status(200).json(await this.service.refresh(productId));
+      response.status(200).json(await this.serviceFor(request).refresh(productId));
     } catch (error) {
       if (error instanceof ProductNotFoundError) {
         response.status(404).json({ error: error.message });
@@ -112,12 +119,12 @@ export class ProductController {
   };
 
   public refreshAll = async (
-    _request: Request,
+    request: Request<{ wishlistId?: string }>,
     response: Response<RefreshAllProductsResponse | ErrorResponse>,
     next: NextFunction
   ): Promise<void> => {
     try {
-      const results = (await this.service.refreshAll()).map(result =>
+      const results = (await this.serviceFor(request).refreshAll()).map(result =>
         result.status === 'fulfilled'
           ? result
           : {
@@ -145,7 +152,9 @@ export class ProductController {
       return;
     }
     try {
-      response.status(200).json(await this.service.vote(request.params.id, author, value));
+      response
+        .status(200)
+        .json(await this.serviceFor(request).vote(request.params.id, author, value));
     } catch (error) {
       if (error instanceof ProductNotFoundError) {
         response.status(404).json({ error: error.message });
@@ -172,7 +181,9 @@ export class ProductController {
       return;
     }
     try {
-      response.status(201).json(await this.service.comment(request.params.id, author, message));
+      response
+        .status(201)
+        .json(await this.serviceFor(request).comment(request.params.id, author, message));
     } catch (error) {
       if (error instanceof ProductNotFoundError) {
         response.status(404).json({ error: error.message });
@@ -183,4 +194,4 @@ export class ProductController {
   };
 }
 
-export const productController = new ProductController(productService);
+export const productController = new ProductController(productServiceFactory);

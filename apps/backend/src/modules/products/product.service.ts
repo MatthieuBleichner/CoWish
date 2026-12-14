@@ -14,8 +14,6 @@ import type {
 } from './types.js';
 import { normalizeProductUrl } from './url.js';
 
-const defaultWishlistId = process.env.COWISH_WISHLIST_ID ?? '00000000-0000-0000-0000-000000000001';
-
 export type ProductRefreshOutcome =
   | { status: 'fulfilled'; value: ProductRefreshResult }
   | { status: 'rejected'; productId: string; reason: unknown };
@@ -162,12 +160,18 @@ export class ProductService {
   }
 }
 
-export const productService = new ProductService(
-  process.env.NODE_ENV === 'test'
-    ? emptyProductRepository
-    : new PrismaProductRepository(prisma, defaultWishlistId),
-  new HttpProductExtractor(),
-  () => new Date(),
-  randomUUID,
-  { record: async () => undefined }
-);
+export type ProductServiceFactory = (wishlistId: string) => ProductService;
+
+const createProductService = (wishlistId: string): ProductService =>
+  new ProductService(
+    process.env.NODE_ENV === 'test'
+      ? emptyProductRepository
+      : new PrismaProductRepository(prisma, wishlistId),
+    new HttpProductExtractor(),
+    () => new Date(),
+    randomUUID,
+    { record: async () => undefined }
+  );
+
+export const productServiceFactory: ProductServiceFactory = wishlistId =>
+  createProductService(wishlistId);

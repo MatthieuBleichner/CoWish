@@ -31,7 +31,7 @@ export const createApp = () => {
   });
 
   app.use('/api/auth', authRouter);
-  app.use('/api/products', productRouter);
+  app.use('/api/wishlists/:wishlistId/products', productRouter);
   app.use('/api/wishlists', wishlistRouter);
   app.use((_request, response) => {
     response.status(404).json({ error: 'Route not found' });

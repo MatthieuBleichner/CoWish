@@ -6,7 +6,8 @@
 
 ## Context
 
-The frontend and backend both describe the product response returned by `GET /api/products`.
+The frontend and backend both describe the product response returned by
+`GET /api/wishlists/:wishlistId/products`.
 Defining `Product`, `PriceObservation`, and `ProductAvailability` independently in each application
 creates a risk that the compile-time representations drift apart.
 

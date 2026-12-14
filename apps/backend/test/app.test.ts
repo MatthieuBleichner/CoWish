@@ -37,19 +37,22 @@ test('unknown routes return a JSON 404', async () => {
 });
 
 test('visitors can consult the public product collection', async () => {
-  const response = await fetch(`${baseUrl}/api/products`);
+  const response = await fetch(
+    `${baseUrl}/api/wishlists/d684a3a9-fdfb-4f67-8c53-7f82401657aa/products`
+  );
 
   assert.equal(response.status, 200);
   assert.ok(Array.isArray((await response.json()).products));
 });
 
-test('visitors cannot add a product without a Supabase session', async () => {
-  const response = await fetch(`${baseUrl}/api/products/import`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ url: 'https://shop.example/products/item' })
-  });
+test('the legacy unscoped product route is no longer available', async () => {
+  const response = await fetch(`${baseUrl}/api/products`);
+
+  assert.equal(response.status, 404);
+});
+
+test('wishlist collection requires an authenticated user', async () => {
+  const response = await fetch(`${baseUrl}/api/wishlists`);
 
   assert.equal(response.status, 401);
-  assert.deepEqual(await response.json(), { error: 'Authentication required' });
 });

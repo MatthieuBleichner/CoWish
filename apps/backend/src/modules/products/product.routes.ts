@@ -4,7 +4,7 @@ import { requireAuthentication, supabaseAuthProvider } from '../../shared/auth.j
 import { createRateLimiter } from '../../shared/rate-limit.js';
 import { productController } from './product.controller.js';
 
-export const productRouter = Router();
+export const productRouter = Router({ mergeParams: true });
 
 productRouter.get('/', productController.list);
 

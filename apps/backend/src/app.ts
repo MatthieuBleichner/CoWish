@@ -3,6 +3,7 @@ import express from 'express';
 
 import { authRouter } from './modules/auth/auth.routes.js';
 import { productRouter } from './modules/products/product.routes.js';
+import { wishlistRouter } from './modules/wishlists/wishlist.routes.js';
 
 const getAllowedOrigins = (): string[] =>
   (process.env.CORS_ORIGINS ?? '')
@@ -31,6 +32,7 @@ export const createApp = () => {
 
   app.use('/api/auth', authRouter);
   app.use('/api/products', productRouter);
+  app.use('/api/wishlists', wishlistRouter);
   app.use((_request, response) => {
     response.status(404).json({ error: 'Route not found' });
   });

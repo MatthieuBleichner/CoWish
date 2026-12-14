@@ -8,7 +8,7 @@ CREATE TYPE "WishlistRole" AS ENUM ('OWNER', 'MEMBER', 'VIEWER');
 CREATE TABLE "Wishlist" (
     "id" UUID NOT NULL,
     "ownerId" UUID,
-    "shareToken" UUID NOT NULL DEFAULT gen_random_uuid(),
+    "shareToken" TEXT NOT NULL,
     "isPublic" BOOLEAN NOT NULL DEFAULT true,
     "name" TEXT NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,

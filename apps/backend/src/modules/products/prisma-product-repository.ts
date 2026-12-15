@@ -101,6 +101,30 @@ export class PrismaProductRepository implements ProductRepository {
     return updated;
   }
 
+  public async saveComment(id: string, comment: Product['comments'][number]): Promise<Product> {
+    await this.client.$transaction(async tx => {
+      await tx.comment.create({
+        data: {
+          id: comment.id,
+          itemId: id,
+          userId: comment.author,
+          message: comment.message,
+          createdAt: new Date(comment.createdAt)
+        }
+      });
+
+      await tx.wishlistUser.upsert({
+        where: { wishlistId_userId: { wishlistId: this.wishlistId, userId: comment.author } },
+        update: {},
+        create: { wishlistId: this.wishlistId, userId: comment.author, role: 'MEMBER' }
+      });
+    });
+
+    const updated = await this.findById(id);
+    if (!updated) throw new Error('Product disappeared after saving comment');
+    return updated;
+  }
+
   public async save(product: Product): Promise<void> {
     await this.client.$transaction(async tx => {
       await tx.item.upsert({

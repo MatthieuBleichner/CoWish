@@ -25,6 +25,9 @@ const emptyProductRepository: ProductRepository = {
   saveVote: async () => {
     throw new Error('Votes are not available in the empty product repository');
   },
+  saveComment: async () => {
+    throw new Error('Comments are not available in the empty product repository');
+  },
   save: async () => undefined
 };
 
@@ -102,16 +105,13 @@ export class ProductService {
   }
 
   public async comment(id: string, author: string, message: string): Promise<Product> {
-    const product = await this.findProduct(id);
-    const updated: Product = {
-      ...product,
-      comments: [
-        ...product.comments,
-        { id: this.createId(), author, message, createdAt: this.now().toISOString() }
-      ]
-    };
-    await this.repository.save(updated);
-    return updated;
+    await this.findProduct(id);
+    return this.repository.saveComment(id, {
+      id: this.createId(),
+      author,
+      message,
+      createdAt: this.now().toISOString()
+    });
   }
 
   private async findProduct(id: string): Promise<Product> {

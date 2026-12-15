@@ -201,6 +201,10 @@ Vote changes use a dedicated transactional repository operation that upserts or 
 authenticated user's `Like` row and refreshes the returned item. They do not rewrite the item's
 price history, comments, or other votes.
 
+Comment additions use a dedicated transactional repository operation that inserts only the new
+`Comment` row and refreshes the returned item. They do not rewrite existing comments, votes, or
+price history.
+
 Failed import attempts are no longer persisted by the prototype. The service keeps the failure
 repository seam so a durable import-attempts table can be added when operational reporting is
 needed; invalid URLs rejected before normalization and background refresh failures are not recorded.

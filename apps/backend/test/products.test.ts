@@ -58,6 +58,14 @@ class MemoryProductRepository implements ProductRepository {
     return structuredClone(product);
   }
 
+  public async saveComment(id: string, comment: Product['comments'][number]): Promise<Product> {
+    const product = await this.findById(id);
+    if (!product) throw new Error('Product not found');
+    product.comments.push(structuredClone(comment));
+    await this.save(product);
+    return structuredClone(product);
+  }
+
   public async save(product: Product): Promise<void> {
     const index = this.products.findIndex(candidate => candidate.id === product.id);
     if (index === -1) this.products.push(structuredClone(product));

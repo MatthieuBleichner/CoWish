@@ -31,8 +31,8 @@ port.
 
 ## Run the backend with Docker
 
-Supabase CLI starts the local Supabase stack, and Docker Compose starts the production-built
-backend connected to that stack. First copy the local environment template and fill it with the
+Supabase CLI starts the local Supabase stack, and Docker Compose starts the backend connected to
+that stack with source watching enabled. First copy the local environment template and fill it with the
 keys shown by `yarn supabase status`:
 
 ```sh
@@ -61,7 +61,9 @@ Run the frontend separately with `yarn dev:front`. To stop the backend and Supab
 yarn stop:local
 ```
 
-Stop the services with `Ctrl-C`, or run `docker compose down`. To remove the local database volume
+The backend source is mounted into the container and runs with Node's watch mode, so changes under
+`apps/backend/src`, `apps/backend/prisma`, or `packages/shared` are picked up automatically. Changes
+to dependencies or Docker configuration still require a rebuild. Stop the services with `Ctrl-C`, or run `docker compose down`. To remove the local database volume
 managed by Supabase, use `yarn supabase stop`.
 
 Prisma connects to Supabase's local PostgreSQL on port `54322`, while Supabase Auth and its API are

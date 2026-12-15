@@ -31,8 +31,10 @@ yarn supabase start
 docker compose --env-file docker/.env.local up --build
 ```
 
-The same setup can be started with `yarn dev:local`. Run `yarn dev:front` separately for the
-frontend. Stop both the backend container and the Supabase stack with `yarn stop:local`.
+The same setup can be started with `yarn dev:local`. The backend container mounts the backend
+source, Prisma schema, and shared package and runs Node's watch mode, so code changes are picked up
+automatically. Run `yarn dev:front` separately for the frontend. Stop both the backend container
+and the Supabase stack with `yarn stop:local`.
 
 The Supabase CLI owns the local PostgreSQL and Auth services. The Compose setup applies Prisma
 migrations against Supabase's PostgreSQL before starting the API. Use `yarn supabase stop` to stop

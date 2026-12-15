@@ -14,5 +14,13 @@ services:
       SUPABASE_JWKS_URL: http://host.docker.internal:54321/auth/v1/.well-known/jwks.json
     extra_hosts:
       - 'host.docker.internal:host-gateway'
+    volumes:
+      - ./apps/backend/src:/app/apps/backend/src:ro
+      - ./apps/backend/prisma:/app/apps/backend/prisma:ro
+      - ./packages/shared:/app/packages/shared:ro
+    command:
+      - sh
+      - -c
+      - yarn db:migrate && node --import tsx/esm --watch src/server.ts
     ports:
       - '${BACKEND_PORT:-3000}:3000'

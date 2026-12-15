@@ -17,7 +17,7 @@ const responseRecorder = () => ({
   }
 });
 
-test('creates an anonymous session with a generated alias when no name is provided', async () => {
+test('does not set a first name when no name is provided', async () => {
   let receivedData: unknown;
   const controller = new AuthController(
     () =>
@@ -34,15 +34,56 @@ test('creates an anonymous session with a generated alias when no name is provid
             };
           }
         }
-      }) as never,
-    () => 'Guest-AB12'
+      }) as never
   );
   const response = responseRecorder();
 
   await controller.anonymous({ body: {} } as never, response as never);
 
   assert.equal(response.statusCode, 201);
-  assert.deepEqual(receivedData, { options: { data: { first_name: 'Guest-AB12' } } });
+  assert.deepEqual(receivedData, {});
+});
+
+test('marks an explicitly provided anonymous first name in the session', async () => {
+  let receivedData: unknown;
+  const controller = new AuthController(
+    () =>
+      ({
+        auth: {
+          signInAnonymously: async (input: unknown) => {
+            receivedData = input;
+            return {
+              data: {
+                session: {
+                  access_token: 'access-token',
+                  refresh_token: 'refresh-token',
+                  expires_at: 123
+                },
+                user: {
+                  id: 'anonymous-id',
+                  is_anonymous: true,
+                  user_metadata: { first_name: 'Alex' }
+                }
+              },
+              error: null
+            };
+          }
+        }
+      }) as never
+  );
+  const response = responseRecorder();
+
+  await controller.anonymous({ body: { firstName: 'Alex' } } as never, response as never);
+
+  assert.deepEqual(receivedData, {
+    options: { data: { first_name: 'Alex' } }
+  });
+  assert.deepEqual(response.body, {
+    accessToken: 'access-token',
+    refreshToken: 'refresh-token',
+    expiresAt: 123,
+    user: { id: 'anonymous-id', isAnonymous: true, firstName: 'Alex' }
+  });
 });
 
 test('requires a bearer token and keeps anonymous users authenticated', async () => {

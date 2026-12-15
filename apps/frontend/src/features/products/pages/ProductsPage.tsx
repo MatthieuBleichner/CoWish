@@ -28,7 +28,8 @@ import { ProductCollection } from '../components/ProductCollection';
 import {
   createAnonymousSession,
   ensureAuthenticatedSession,
-  getStoredUserId
+  getStoredUserId,
+  updateAnonymousFirstName
 } from '../../auth/auth.api';
 
 const ArrowIcon = () => (
@@ -105,7 +106,13 @@ export function ProductsPage() {
 
   const runAuthenticatedAction = async (action: () => Promise<void>) => {
     try {
-      await ensureAuthenticatedSession();
+      const session = await ensureAuthenticatedSession();
+      if (session.user.isAnonymous && !session.user.firstName) {
+        setPendingAction(() => action);
+        setAuthError(false);
+        setAuthDialogOpen(true);
+        return;
+      }
       await action();
     } catch (error) {
       if (error instanceof Error && error.message === 'AUTHENTICATION_REQUIRED') {
@@ -129,7 +136,10 @@ export function ProductsPage() {
     setIsAuthenticating(true);
     setAuthError(false);
     try {
-      const session = await createAnonymousSession(firstName);
+      const existingSession = await ensureAuthenticatedSession().catch(() => undefined);
+      const session = existingSession
+        ? await updateAnonymousFirstName(firstName)
+        : await createAnonymousSession(firstName);
       setAuthor(session.user.id);
       setAuthDialogOpen(false);
       const action = pendingAction;

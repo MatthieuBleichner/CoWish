@@ -12,4 +12,5 @@ authRouter.post(
   authController.anonymous
 );
 authRouter.post('/refresh', authController.refresh);
+authRouter.post('/anonymous/name', authController.updateAnonymousFirstName);
 authRouter.get('/session', requireAuthentication(supabaseAuthProvider), authController.session);

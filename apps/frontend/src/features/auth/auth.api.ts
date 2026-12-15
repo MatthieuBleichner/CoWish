@@ -2,7 +2,7 @@ export interface AuthSession {
   accessToken: string;
   refreshToken: string;
   expiresAt: number | null;
-  user: { id: string; isAnonymous: boolean };
+  user: { id: string; isAnonymous: boolean; firstName?: string | null };
 }
 
 const storageKey = 'cowish-auth-session';
@@ -44,10 +44,17 @@ const storeSession = (session: AuthSession): AuthSession => {
   return session;
 };
 
-const requestSession = async (path: string, body: unknown): Promise<AuthSession> => {
+const requestSession = async (
+  path: string,
+  body: unknown,
+  accessToken?: string
+): Promise<AuthSession> => {
   const response = await fetch(`${apiBaseUrl}${path}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {})
+    },
     body: JSON.stringify(body)
   });
   if (!response.ok) throw new Error(`Authentication failed with status ${response.status}`);
@@ -58,6 +65,19 @@ const requestSession = async (path: string, body: unknown): Promise<AuthSession>
 
 export const createAnonymousSession = (firstName?: string): Promise<AuthSession> =>
   requestSession('/api/auth/anonymous', firstName ? { firstName } : {});
+
+export const updateAnonymousFirstName = (firstName: string): Promise<AuthSession> => {
+  const session = readStoredSession();
+  if (!session) throw new Error('AUTHENTICATION_REQUIRED');
+  return requestSession(
+    '/api/auth/anonymous/name',
+    {
+      firstName,
+      refreshToken: session.refreshToken
+    },
+    session.accessToken
+  );
+};
 
 const refreshSession = (session: AuthSession): Promise<AuthSession> =>
   requestSession('/api/auth/refresh', { refreshToken: session.refreshToken });

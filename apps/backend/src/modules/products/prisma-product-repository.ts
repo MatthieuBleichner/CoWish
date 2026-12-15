@@ -63,6 +63,44 @@ export class PrismaProductRepository implements ProductRepository {
     return item ? this.toProduct(item) : undefined;
   }
 
+  public async saveVote(
+    id: string,
+    author: string,
+    value: ProductVoteValue,
+    now: string
+  ): Promise<Product> {
+    await this.client.$transaction(async tx => {
+      const existing = await tx.like.findUnique({
+        where: { itemId_userId: { itemId: id, userId: author } }
+      });
+
+      if (existing?.value === voteToDb[value]) {
+        await tx.like.delete({ where: { id: existing.id } });
+      } else {
+        await tx.like.upsert({
+          where: { itemId_userId: { itemId: id, userId: author } },
+          update: { value: voteToDb[value], createdAt: new Date(now) },
+          create: {
+            itemId: id,
+            userId: author,
+            value: voteToDb[value],
+            createdAt: new Date(now)
+          }
+        });
+      }
+
+      await tx.wishlistUser.upsert({
+        where: { wishlistId_userId: { wishlistId: this.wishlistId, userId: author } },
+        update: {},
+        create: { wishlistId: this.wishlistId, userId: author, role: 'MEMBER' }
+      });
+    });
+
+    const updated = await this.findById(id);
+    if (!updated) throw new Error('Product disappeared after saving vote');
+    return updated;
+  }
+
   public async save(product: Product): Promise<void> {
     await this.client.$transaction(async tx => {
       await tx.item.upsert({

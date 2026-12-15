@@ -22,6 +22,9 @@ const emptyProductRepository: ProductRepository = {
   list: async () => [],
   findById: async () => undefined,
   findBySourceUrl: async () => undefined,
+  saveVote: async () => {
+    throw new Error('Votes are not available in the empty product repository');
+  },
   save: async () => undefined
 };
 
@@ -94,20 +97,8 @@ export class ProductService {
   }
 
   public async vote(id: string, author: string, value: ProductVoteValue): Promise<Product> {
-    const product = await this.findProduct(id);
-    const existing = product.votes.find(vote => vote.author === author);
-    const votes = product.votes.filter(vote => vote.author !== author);
-    if (existing?.value !== value) {
-      votes.push({
-        id: existing?.id ?? this.createId(),
-        author,
-        value,
-        createdAt: this.now().toISOString()
-      });
-    }
-    const updated = { ...product, votes };
-    await this.repository.save(updated);
-    return updated;
+    await this.findProduct(id);
+    return this.repository.saveVote(id, author, value, this.now().toISOString());
   }
 
   public async comment(id: string, author: string, message: string): Promise<Product> {

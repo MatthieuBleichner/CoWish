@@ -36,6 +36,28 @@ class MemoryProductRepository implements ProductRepository {
     return this.products.find(product => product.sourceUrl === sourceUrl);
   }
 
+  public async saveVote(
+    id: string,
+    author: string,
+    value: Product['votes'][number]['value'],
+    now: string
+  ): Promise<Product> {
+    const product = await this.findById(id);
+    if (!product) throw new Error('Product not found');
+    const existing = product.votes.find(vote => vote.author === author);
+    product.votes = product.votes.filter(vote => vote.author !== author);
+    if (existing?.value !== value) {
+      product.votes.push({
+        id: existing?.id ?? `vote-${author}`,
+        author,
+        value,
+        createdAt: now
+      });
+    }
+    await this.save(product);
+    return structuredClone(product);
+  }
+
   public async save(product: Product): Promise<void> {
     const index = this.products.findIndex(candidate => candidate.id === product.id);
     if (index === -1) this.products.push(structuredClone(product));

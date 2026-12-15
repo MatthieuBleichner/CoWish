@@ -23,7 +23,7 @@ import {
   refreshProducts,
   voteOnProduct
 } from '../api/products.api';
-import type { ProductVoteValue } from '@cowish/shared';
+import type { Product, ProductVoteValue } from '@cowish/shared';
 import { ProductCollection } from '../components/ProductCollection';
 import {
   createAnonymousSession,
@@ -86,6 +86,34 @@ export function ProductsPage() {
   const voteMutation = useMutation({
     mutationFn: ({ productId, value }: { productId: string; value: ProductVoteValue }) =>
       voteOnProduct(wishlistId ?? '', productId, value),
+    onMutate: ({ productId, value }) => {
+      const userId = getStoredUserId();
+      const previous = queryClient.getQueryData<Product[]>(['products', wishlistId]);
+      if (!userId || !previous) return { previous };
+
+      queryClient.setQueryData<Product[]>(['products', wishlistId], products =>
+        products?.map(product => {
+          if (product.id !== productId) return product;
+          const existing = product.votes.find(vote => vote.author === userId);
+          const votes = product.votes.filter(vote => vote.author !== userId);
+          if (existing?.value !== value) {
+            votes.push({
+              id: existing?.id ?? `pending-${userId}`,
+              author: userId,
+              value,
+              createdAt: new Date().toISOString()
+            });
+          }
+          return { ...product, votes };
+        })
+      );
+      return { previous };
+    },
+    onError: (_error, _variables, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(['products', wishlistId], context.previous);
+      }
+    },
     onSuccess: product => {
       setAuthor(getStoredUserId());
       queryClient.setQueryData(['products', wishlistId], (products: typeof productsQuery.data) =>

@@ -197,6 +197,10 @@ units in the extractor, domain model, API, and frontend (for example, `284.25` E
 stored as integer cents in PostgreSQL (for example, `28425`). The Prisma repository converts
 values at the persistence boundary. No currency conversion is performed.
 
+Vote changes use a dedicated transactional repository operation that upserts or removes only the
+authenticated user's `Like` row and refreshes the returned item. They do not rewrite the item's
+price history, comments, or other votes.
+
 Failed import attempts are no longer persisted by the prototype. The service keeps the failure
 repository seam so a durable import-attempts table can be added when operational reporting is
 needed; invalid URLs rejected before normalization and background refresh failures are not recorded.

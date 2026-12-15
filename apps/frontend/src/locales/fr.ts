@@ -93,6 +93,13 @@ export const fr = {
     introduction:
       'Rassemblez vos options préférées, comparez ce qui compte et décidez en groupe—sans perdre vos idées dans la conversation.',
     action: 'Découvrir CoWish',
+    createList: 'Créer une liste',
+    createListTitle: 'Créer une nouvelle liste',
+    listNameLabel: 'Nom de la liste',
+    listNamePlaceholder: 'ex. Hébergement pour les vacances',
+    creatingList: 'Création…',
+    createListError: 'Impossible de créer la liste. Veuillez réessayer.',
+    cancel: 'Annuler',
     illustrationLabel: 'Trois personnes choisissent leur option préférée',
     alexPick: 'Le choix d’Alex',
     cozyCabin: 'Chalet douillet',

@@ -132,6 +132,9 @@ Public responses must not expose stack traces or secrets.
 
 ### Wishlist collection
 
+- `POST /api/wishlists` creates a list for the authenticated user as `{ id, name, itemCount,
+updatedAt }`. The frontend creates or reuses an anonymous Supabase session automatically before
+  this request, so creating a list does not require a visible sign-in or name prompt.
 - `GET /api/wishlists` lists the authenticated user's participating lists as `{ id, name, itemCount,
 updatedAt }`, ordered by most recently updated. It returns `401` without a valid Supabase bearer
   token. The `WishlistUser` pivot controls access and stores the user's role on each list.
@@ -169,9 +172,10 @@ these collections are read as having empty collections. Product import, vote, an
 require a valid Supabase bearer token. Bulk and single-product metadata refresh routes are public
 because they only refresh existing product data and do not change list membership or user content.
 Votes and comments use the verified Supabase user ID as author; client-
-supplied authors are ignored. `POST /api/auth/anonymous` creates a real Supabase anonymous user
-and accepts a first name that is stored as Supabase user metadata; it returns its valid Supabase
-session. `POST /api/auth/refresh` refreshes an existing Supabase
+supplied authors are ignored. `POST /api/auth/anonymous` creates a real Supabase anonymous user.
+Its first name is optional; when omitted, the backend generates a short alias such as
+`Guest-AB12` and stores it as Supabase user metadata. It returns the valid Supabase session.
+`POST /api/auth/refresh` refreshes an existing Supabase
 session using its refresh token. `GET /api/auth/session` reports the verified user. A
 request without a valid bearer token is an unauthenticated visitor, not an anonymous user. Like
 and comment interactions prompt unauthenticated visitors for a first name, then create the

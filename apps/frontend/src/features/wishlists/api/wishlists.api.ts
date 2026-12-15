@@ -1,5 +1,5 @@
 import { ensureAuthenticatedSession } from '../../auth/auth.api';
-import { getJson } from '../../../api/client';
+import { getJson, postJson } from '../../../api/client';
 import { queryOptions } from '@tanstack/react-query';
 import type { WishlistSummary } from '@cowish/shared';
 
@@ -13,6 +13,13 @@ const isWishlistSummary = (value: unknown): value is WishlistSummary => {
     typeof wishlist.updatedAt === 'string'
   );
 };
+
+export async function createWishlist(name: string): Promise<WishlistSummary> {
+  await ensureAuthenticatedSession({ createAnonymous: true });
+  const body = await postJson('/api/wishlists', { name });
+  if (!isWishlistSummary(body)) throw new Error('Invalid wishlist response');
+  return body;
+}
 
 export async function fetchWishlists(signal?: AbortSignal): Promise<WishlistSummary[]> {
   await ensureAuthenticatedSession();

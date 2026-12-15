@@ -118,8 +118,9 @@ Unless validated as necessary for the MVP, the following are out of initial scop
 - List content is shared: contributors see the same candidates, votes, and comments.
 - Public MVP lists do not appear in a directory or sequential-ID lookup. Access is granted by a
   high-entropy share token in the URL.
-- Creating a list does not require authentication. Adding an item, liking, and commenting require
-  a verified Supabase user, including an anonymous Supabase user.
+- Creating a list does not require a user-visible sign-in step: the frontend silently creates or
+  reuses an anonymous Supabase session and sends the authenticated request. Adding an item, liking,
+  and commenting require a verified Supabase user, including an anonymous Supabase user.
 - Removing a member's content, changing another member's content, and list ownership transfer are
   **to be confirmed**.
 - Voting uses a thumbs-up/thumbs-down model. A member may have one vote per item, may change it,

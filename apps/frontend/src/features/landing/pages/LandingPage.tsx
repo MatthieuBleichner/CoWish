@@ -1,16 +1,25 @@
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Container from '@mui/material/Container';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
 import Grid from '@mui/material/Grid';
+import TextField from '@mui/material/TextField';
 import Link from '@mui/material/Link';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
+import { useMutation } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
+import { createWishlist } from '../../wishlists/api/wishlists.api';
 
 const HeartIcon = ({ size = 18 }: { size?: number }) => (
   <Box
@@ -48,6 +57,23 @@ export function LandingPage() {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage === 'fr' ? 'fr' : 'en';
   const steps = ['gather', 'compare', 'choose'] as const;
+  const navigate = useNavigate();
+  const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
+  const [wishlistName, setWishlistName] = useState('');
+  const createWishlistMutation = useMutation({
+    mutationFn: createWishlist,
+    onSuccess: wishlist => {
+      setCreateDialogOpen(false);
+      setWishlistName('');
+      void navigate(`/lists/${encodeURIComponent(wishlist.id)}/products`);
+    }
+  });
+
+  const submitWishlist = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const name = wishlistName.trim();
+    if (name) createWishlistMutation.mutate(name);
+  };
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -199,6 +225,16 @@ export function LandingPage() {
             >
               {t('hero.action')} →
             </Button>
+            <Button
+              variant="outlined"
+              color="primary"
+              size="large"
+              onClick={() => setCreateDialogOpen(true)}
+              data-testid="create-wishlist-button"
+              sx={{ ml: 1.5 }}
+            >
+              {t('hero.createList')}
+            </Button>
           </Grid>
 
           <Grid size={{ xs: 12, md: 5 }}>
@@ -306,6 +342,51 @@ export function LandingPage() {
           </Grid>
         </Grid>
       </Container>
+
+      <Dialog
+        open={isCreateDialogOpen}
+        onClose={() => {
+          if (!createWishlistMutation.isPending) setCreateDialogOpen(false);
+        }}
+        aria-labelledby="create-wishlist-title"
+        fullWidth
+        maxWidth="sm"
+      >
+        <Box component="form" onSubmit={submitWishlist}>
+          <DialogTitle id="create-wishlist-title">{t('hero.createListTitle')}</DialogTitle>
+          <DialogContent>
+            <TextField
+              autoFocus
+              fullWidth
+              required
+              label={t('hero.listNameLabel')}
+              placeholder={t('hero.listNamePlaceholder')}
+              value={wishlistName}
+              onChange={event => setWishlistName(event.target.value)}
+              error={createWishlistMutation.isError}
+              helperText={createWishlistMutation.isError ? t('hero.createListError') : undefined}
+              slotProps={{ htmlInput: { 'data-testid': 'wishlist-name-input' } }}
+              disabled={createWishlistMutation.isPending}
+            />
+          </DialogContent>
+          <DialogActions sx={{ px: 3, pb: 3 }}>
+            <Button
+              onClick={() => setCreateDialogOpen(false)}
+              disabled={createWishlistMutation.isPending}
+            >
+              {t('hero.cancel')}
+            </Button>
+            <Button
+              type="submit"
+              variant="contained"
+              disabled={!wishlistName.trim() || createWishlistMutation.isPending}
+              data-testid="submit-create-wishlist"
+            >
+              {createWishlistMutation.isPending ? t('hero.creatingList') : t('hero.createList')}
+            </Button>
+          </DialogActions>
+        </Box>
+      </Dialog>
 
       <Container
         id="how-it-works"

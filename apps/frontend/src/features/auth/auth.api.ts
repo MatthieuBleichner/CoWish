@@ -56,8 +56,8 @@ const requestSession = async (path: string, body: unknown): Promise<AuthSession>
   return storeSession(session);
 };
 
-export const createAnonymousSession = (firstName: string): Promise<AuthSession> =>
-  requestSession('/api/auth/anonymous', { firstName });
+export const createAnonymousSession = (firstName?: string): Promise<AuthSession> =>
+  requestSession('/api/auth/anonymous', firstName ? { firstName } : {});
 
 const refreshSession = (session: AuthSession): Promise<AuthSession> =>
   requestSession('/api/auth/refresh', { refreshToken: session.refreshToken });
@@ -72,7 +72,9 @@ export const getStoredUserId = (): string | undefined => {
   return session && hasUsableAccessToken(session) ? session.user.id : undefined;
 };
 
-export const ensureAuthenticatedSession = (): Promise<AuthSession> => {
+export const ensureAuthenticatedSession = (options?: {
+  createAnonymous?: boolean;
+}): Promise<AuthSession> => {
   if (sessionPromise) return sessionPromise;
 
   sessionPromise = (async () => {
@@ -86,6 +88,7 @@ export const ensureAuthenticatedSession = (): Promise<AuthSession> => {
         window.localStorage.removeItem(storageKey);
       }
     }
+    if (options?.createAnonymous) return createAnonymousSession();
     throw new Error('AUTHENTICATION_REQUIRED');
   })().finally(() => {
     sessionPromise = undefined;

@@ -22,6 +22,11 @@ yarn dev:front
 The frontend runs on `http://localhost:5173` by default. Run the frontend and backend commands in
 separate terminals when working on both applications.
 
+The frontend is deployed as a separate Vercel project whose root directory is `apps/frontend`.
+Because it uses React Router with browser-history URLs, `apps/frontend/vercel.json` rewrites list
+URLs such as `/lists/<share-token>/products` to the frontend entry point. This keeps a copied or
+new-tab URL working the same way as an in-app navigation.
+
 For a containerized backend connected to the local Supabase stack, run from the repository root:
 
 ```sh

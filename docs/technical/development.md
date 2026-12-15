@@ -104,8 +104,6 @@ The only variable currently recognized is:
 | Variable                   | Required | Default                            | Description                          |
 | -------------------------- | -------- | ---------------------------------- | ------------------------------------ |
 | `PORT`                     | No       | `3000`                             | Backend HTTP port                    |
-| `PRODUCT_STORE_PATH`       | No       | `data/products.json`               | Local JSON product store path        |
-| `FAILED_IMPORT_STORE_PATH` | No       | `data/failed-product-imports.json` | Failed product import journal path   |
 | `SUPABASE_URL`             | Auth     | —                                  | Supabase project URL                 |
 | `SUPABASE_PUBLISHABLE_KEY` | Auth     | —                                  | Server-side Supabase publishable key |
 

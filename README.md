@@ -82,7 +82,7 @@ yarn dev:local     # start Supabase and the Docker backend
 yarn seed:local    # apply the local demo seed explicitly
 yarn stop:local    # stop the Docker backend and Supabase
 yarn build         # build all workspaces
-yarn test          # test all workspaces
+yarn test          # generate Prisma Client and test all workspaces
 yarn lint          # run static analysis
 yarn format:check  # check formatting
 yarn format        # apply automatic formatting

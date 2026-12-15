@@ -67,7 +67,7 @@ yarn workspace @cowish/backend start
 ```sh
 yarn lint
 yarn format:check
-yarn test
+yarn test                 # generates the Prisma client before backend tests
 yarn build
 yarn audit:dependencies
 ```

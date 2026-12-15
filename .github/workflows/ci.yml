@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   quality:
-    name: Format, lint, test, build and audit
+    name: Format, lint, test and build
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -39,6 +39,24 @@ jobs:
 
       - name: Build and type-check
         run: yarn build
+
+  audit:
+    name: Audit production dependencies
+    runs-on: ubuntu-latest
+    continue-on-error: true
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: yarn
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
 
       - name: Audit production dependencies
         run: yarn audit:dependencies

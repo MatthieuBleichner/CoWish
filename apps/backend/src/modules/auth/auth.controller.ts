@@ -1,19 +1,30 @@
 import type { Request, Response } from 'express';
+import { randomBytes } from 'node:crypto';
 
 import { createSupabaseClient, type AuthenticatedRequest } from '../../shared/auth.js';
 
 export class AuthController {
-  public constructor(private readonly getClient = createSupabaseClient) {}
+  public constructor(
+    private readonly getClient = createSupabaseClient,
+    private readonly createAlias = (): string =>
+      `Guest-${randomBytes(2).toString('hex').toUpperCase()}`
+  ) {}
 
   public anonymous = async (request: Request, response: Response): Promise<void> => {
     const firstName = request.body?.firstName;
-    if (typeof firstName !== 'string' || firstName.trim() === '' || firstName.trim().length > 80) {
+    if (
+      firstName !== undefined &&
+      (typeof firstName !== 'string' || firstName.trim().length > 80)
+    ) {
       response.status(400).json({ error: 'A first name of 80 characters or fewer is required' });
       return;
     }
 
+    const displayName =
+      (typeof firstName === 'string' ? firstName.trim() : '') || this.createAlias();
+
     const { data, error } = await this.getClient().auth.signInAnonymously({
-      options: { data: { first_name: firstName.trim() } }
+      options: { data: { first_name: displayName } }
     });
     if (error || !data.session || !data.user) {
       response.status(502).json({ error: 'Anonymous authentication is unavailable' });

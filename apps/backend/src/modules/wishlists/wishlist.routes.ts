@@ -5,5 +5,5 @@ import { requireAuthentication, supabaseAuthProvider } from '../../shared/auth.j
 
 export const wishlistRouter = Router();
 
-wishlistRouter.post('/', wishlistController.create);
+wishlistRouter.post('/', requireAuthentication(supabaseAuthProvider), wishlistController.create);
 wishlistRouter.get('/', requireAuthentication(supabaseAuthProvider), wishlistController.list);

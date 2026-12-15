@@ -56,3 +56,13 @@ test('wishlist collection requires an authenticated user', async () => {
 
   assert.equal(response.status, 401);
 });
+
+test('wishlist creation requires the automatically created authenticated session', async () => {
+  const response = await fetch(`${baseUrl}/api/wishlists`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'Weekend getaway' })
+  });
+
+  assert.equal(response.status, 401);
+});

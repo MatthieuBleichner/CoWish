@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { ProductNotFoundError } from './errors.js';
 import { PrismaProductRepository } from './prisma-product-repository.js';
 import { prisma } from '../../shared/prisma.js';
+import { logPerformance, now } from '../../shared/performance.js';
 import { HttpProductExtractor } from './product-extractor.js';
 import type {
   Product,
@@ -105,13 +106,19 @@ export class ProductService {
   }
 
   public async comment(id: string, author: string, message: string): Promise<Product> {
+    const lookupStartedAt = now();
     await this.findProduct(id);
-    return this.repository.saveComment(id, {
+    logPerformance('comment.db.initialLookup', lookupStartedAt);
+
+    const saveStartedAt = now();
+    const product = await this.repository.saveComment(id, {
       id: this.createId(),
       author,
       message,
       createdAt: this.now().toISOString()
     });
+    logPerformance('comment.db.writeAndReload', saveStartedAt);
+    return product;
   }
 
   private async findProduct(id: string): Promise<Product> {

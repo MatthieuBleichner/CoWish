@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
+import { logPerformance, now } from './performance.js';
 
 export interface AuthenticatedUser {
   id: string;
@@ -42,8 +43,14 @@ export const requireAuthentication = (provider: AuthProvider) => {
       return;
     }
 
+    const startedAt = now();
     try {
       const user = await provider.getUser(accessToken);
+      logPerformance('auth.verify', startedAt, {
+        method: request.method,
+        path: request.path,
+        authenticated: Boolean(user)
+      });
       if (!user) {
         response.status(401).json({ error: 'Invalid authentication token' });
         return;
@@ -51,6 +58,11 @@ export const requireAuthentication = (provider: AuthProvider) => {
       request.authUser = user;
       next();
     } catch (error) {
+      logPerformance('auth.verify', startedAt, {
+        method: request.method,
+        path: request.path,
+        failed: true
+      });
       next(error);
     }
   };

@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 
 import type { AuthenticatedRequest } from '../../shared/auth.js';
+import { logPerformance, now } from '../../shared/performance.js';
 import { ProductImportError, ProductNotFoundError, UnsupportedProductUrlError } from './errors.js';
 import { productServiceFactory, type ProductServiceFactory } from './product.service.js';
 import type { Product, ProductRefreshResult, ProductVoteValue } from './types.js';
@@ -181,9 +182,15 @@ export class ProductController {
       return;
     }
     try {
-      response
-        .status(201)
-        .json(await this.serviceFor(request).comment(request.params.id, author, message));
+      const requestStartedAt = now();
+      const product = await this.serviceFor(request).comment(request.params.id, author, message);
+      const serializationStartedAt = now();
+      response.status(201).json(product);
+      logPerformance('comment.response.serialization', serializationStartedAt);
+      logPerformance('comment.handler.total', requestStartedAt, {
+        method: request.method,
+        path: request.path
+      });
     } catch (error) {
       if (error instanceof ProductNotFoundError) {
         response.status(404).json({ error: error.message });

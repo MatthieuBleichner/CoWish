@@ -106,11 +106,12 @@ render components to static markup using React's server renderer.
 
 The only variable currently recognized is:
 
-| Variable                   | Required | Default | Description                          |
-| -------------------------- | -------- | ------- | ------------------------------------ |
-| `PORT`                     | No       | `3000`  | Backend HTTP port                    |
-| `SUPABASE_URL`             | Auth     | —       | Supabase project URL                 |
-| `SUPABASE_PUBLISHABLE_KEY` | Auth     | —       | Server-side Supabase publishable key |
+| Variable                   | Required | Default | Description                                           |
+| -------------------------- | -------- | ------- | ----------------------------------------------------- |
+| `PORT`                     | No       | `3000`  | Backend HTTP port                                     |
+| `SUPABASE_URL`             | Auth     | —       | Supabase project URL                                  |
+| `SUPABASE_PUBLISHABLE_KEY` | Auth     | —       | Server-side Supabase publishable key                  |
+| `PERFORMANCE_LOGS`         | No       | `false` | Log timing details for authenticated comment requests |
 
 When adding a variable, document its behavior and add a placeholder value to `.env.example`.
 Never include a real secret there.

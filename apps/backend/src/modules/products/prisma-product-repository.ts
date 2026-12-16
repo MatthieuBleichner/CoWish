@@ -1,6 +1,7 @@
 import { PrismaClient, type ItemAvailability, type LikeValue, type Prisma } from '@prisma/client';
 
 import type { Product, ProductRepository, ProductVoteValue } from './types.js';
+import { logPerformance, now } from '../../shared/performance.js';
 
 const availabilityFromDb: Record<ItemAvailability, Product['availability']> = {
   IN_STOCK: 'in_stock',
@@ -102,6 +103,7 @@ export class PrismaProductRepository implements ProductRepository {
   }
 
   public async saveComment(id: string, comment: Product['comments'][number]): Promise<Product> {
+    const transactionStartedAt = now();
     await this.client.$transaction(async tx => {
       await tx.comment.create({
         data: {
@@ -119,8 +121,11 @@ export class PrismaProductRepository implements ProductRepository {
         create: { wishlistId: this.wishlistId, userId: comment.author, role: 'MEMBER' }
       });
     });
+    logPerformance('comment.db.transaction', transactionStartedAt);
 
+    const reloadStartedAt = now();
     const updated = await this.findById(id);
+    logPerformance('comment.db.reloadProduct', reloadStartedAt);
     if (!updated) throw new Error('Product disappeared after saving comment');
     return updated;
   }

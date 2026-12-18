@@ -41,7 +41,9 @@ test('renders the landing page and its three-step journey', async () => {
   assert.match(markup, /data-testid="landing-step-compare"/);
   assert.match(markup, /data-testid="landing-step-choose"/);
   assert.match(markup, /data-testid="create-wishlist-button"/);
+  assert.match(markup, /data-testid="mobile-wishlists-button"/);
   assert.match(markup, /Create a list/);
+  assert.doesNotMatch(markup, /Discover CoWish/);
 });
 
 test('provides navigation and an accessible language switcher', async () => {

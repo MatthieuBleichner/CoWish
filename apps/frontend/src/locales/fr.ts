@@ -92,7 +92,7 @@ export const fr = {
     titleEmphasis: 'adore.',
     introduction:
       'Rassemblez vos options préférées, comparez ce qui compte et décidez en groupe—sans perdre vos idées dans la conversation.',
-    action: 'Découvrir CoWish',
+    action: 'Créer une liste',
     createList: 'Créer une liste',
     createListTitle: 'Créer une nouvelle liste',
     listNameLabel: 'Nom de la liste',

@@ -217,23 +217,24 @@ export function LandingPage() {
               {t('hero.introduction')}
             </Typography>
             <Button
-              component="a"
-              href="#how-it-works"
               variant="contained"
               color="secondary"
               size="large"
+              onClick={() => setCreateDialogOpen(true)}
+              data-testid="create-wishlist-button"
             >
-              {t('hero.action')} →
+              {t('hero.action')}
             </Button>
             <Button
+              component={RouterLink}
+              to="/lists"
               variant="outlined"
               color="primary"
               size="large"
-              onClick={() => setCreateDialogOpen(true)}
-              data-testid="create-wishlist-button"
-              sx={{ ml: 1.5 }}
+              data-testid="mobile-wishlists-button"
+              sx={{ ml: 1.5, display: { xs: 'inline-flex', sm: 'none' } }}
             >
-              {t('hero.createList')}
+              {t('navigation.wishlists')}
             </Button>
           </Grid>
 

@@ -90,7 +90,7 @@ export const en = {
     titleEmphasis: 'loves.',
     introduction:
       'Bring your favorite options together, compare what matters, and make decisions as a group—without losing ideas in the chat.',
-    action: 'Discover CoWish',
+    action: 'Create a list',
     createList: 'Create a list',
     createListTitle: 'Create a new list',
     listNameLabel: 'List name',

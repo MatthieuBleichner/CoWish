@@ -139,6 +139,30 @@ test('displays useful product information without technical metadata', async () 
   assert.match(markup, /data-testid="product-vote-up"/);
 });
 
+test('shows a compact comment count when a product has no comments', async () => {
+  await i18n.changeLanguage('en');
+  const product: Product = {
+    id: 'commentless-product',
+    name: 'Commentless rug',
+    imageUrl: 'https://images.example/commentless.jpg',
+    price: 149,
+    currency: 'EUR',
+    availability: 'in_stock',
+    sourceUrl: 'https://shop.example/products/commentless',
+    createdAt: '2026-11-24T10:00:00Z',
+    lastCheckedAt: '2026-11-25T10:00:00Z',
+    priceHistory: [],
+    votes: [],
+    comments: []
+  };
+
+  const markup = renderToStaticMarkup(<ProductTile product={product} language="en" />);
+
+  assert.match(markup, /data-testid="product-comments-summary"/);
+  assert.match(markup, />0</);
+  assert.doesNotMatch(markup, /Add a comment/);
+});
+
 test('shows the latest refresh time and a refresh button', async () => {
   await i18n.changeLanguage('en');
   const product: Product = {

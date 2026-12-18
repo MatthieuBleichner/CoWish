@@ -49,7 +49,8 @@ export const en = {
     },
     comments: {
       label: 'Add a comment',
-      submit: 'Post'
+      submit: 'Post',
+      count_zero: '{{count}} comments'
     },
     auth: {
       title: 'Join the conversation',

@@ -50,7 +50,8 @@ export const fr = {
     },
     comments: {
       label: 'Ajouter un commentaire',
-      submit: 'Publier'
+      submit: 'Publier',
+      count_zero: '{{count}} commentaire'
     },
     auth: {
       title: 'Participer à la discussion',

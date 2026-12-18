@@ -1,5 +1,6 @@
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import ButtonBase from '@mui/material/ButtonBase';
 import IconButton from '@mui/material/IconButton';
 import TextField from '@mui/material/TextField';
 import Card from '@mui/material/Card';
@@ -12,6 +13,7 @@ import TrendingDownIcon from '@mui/icons-material/TrendingDown';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import ThumbDownAltOutlinedIcon from '@mui/icons-material/ThumbDownAltOutlined';
 import ThumbUpAltOutlinedIcon from '@mui/icons-material/ThumbUpAltOutlined';
+import CommentOutlinedIcon from '@mui/icons-material/CommentOutlined';
 import type { Product, ProductVoteValue } from '@cowish/shared';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -34,6 +36,7 @@ export function ProductTile({
   const { t } = useTranslation();
   const [comment, setComment] = useState('');
   const [isCommenting, setIsCommenting] = useState(false);
+  const [isCommentFormOpen, setIsCommentFormOpen] = useState(product.comments.length > 0);
   const isOutOfStock = product.availability === 'out_of_stock';
   const latestPrice = product.priceHistory.at(-1);
   const previousPrice = product.priceHistory.at(-2);
@@ -208,36 +211,60 @@ export function ProductTile({
             <ThumbDownAltOutlinedIcon fontSize="small" />
           </IconButton>
           <Typography variant="body2">{downVotes}</Typography>
+          {product.comments.length === 0 ? (
+            <ButtonBase
+              data-testid="product-comments-summary"
+              component="button"
+              type="button"
+              onClick={() => setIsCommentFormOpen(true)}
+              aria-expanded={isCommentFormOpen}
+              aria-label={t('products.comments.count', { count: 0 })}
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 0.5,
+                ml: 1.25,
+                borderRadius: 1,
+                color: 'text.secondary',
+                '&:focus-visible': { outline: '2px solid', outlineOffset: 2 }
+              }}
+            >
+              <CommentOutlinedIcon fontSize="small" />
+              <Typography variant="body2">0</Typography>
+            </ButtonBase>
+          ) : null}
         </Stack>
 
-        <Stack spacing={1} sx={{ mb: 1.5 }} data-testid="product-comments">
-          {product.comments.map(item => (
-            <Box key={item.id} sx={{ bgcolor: 'background.default', borderRadius: 1.5, p: 1 }}>
-              <Typography variant="caption" sx={{ fontWeight: 700 }}>
-                {item.author}
-              </Typography>
-              <Typography variant="body2">{item.message}</Typography>
+        {product.comments.length > 0 || isCommentFormOpen ? (
+          <Stack spacing={1} sx={{ mb: 1.5 }} data-testid="product-comments">
+            {product.comments.map(item => (
+              <Box key={item.id} sx={{ bgcolor: 'background.default', borderRadius: 1.5, p: 1 }}>
+                <Typography variant="caption" sx={{ fontWeight: 700 }}>
+                  {item.author}
+                </Typography>
+                <Typography variant="body2">{item.message}</Typography>
+              </Box>
+            ))}
+            <Box component="form" onSubmit={handleComment}>
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
+                <TextField
+                  size="small"
+                  fullWidth
+                  multiline
+                  maxRows={3}
+                  value={comment}
+                  label={t('products.comments.label')}
+                  disabled={isCommenting}
+                  onChange={event => setComment(event.target.value)}
+                  slotProps={{ htmlInput: { maxLength: 1000 } }}
+                />
+                <Button type="submit" variant="outlined" disabled={!comment.trim() || isCommenting}>
+                  {t('products.comments.submit')}
+                </Button>
+              </Stack>
             </Box>
-          ))}
-          <Box component="form" onSubmit={handleComment}>
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
-              <TextField
-                size="small"
-                fullWidth
-                multiline
-                maxRows={3}
-                value={comment}
-                label={t('products.comments.label')}
-                disabled={isCommenting}
-                onChange={event => setComment(event.target.value)}
-                slotProps={{ htmlInput: { maxLength: 1000 } }}
-              />
-              <Button type="submit" variant="outlined" disabled={!comment.trim() || isCommenting}>
-                {t('products.comments.submit')}
-              </Button>
-            </Stack>
-          </Box>
-        </Stack>
+          </Stack>
+        ) : null}
       </CardContent>
     </Card>
   );

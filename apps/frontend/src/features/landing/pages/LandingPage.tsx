@@ -355,11 +355,12 @@ export function LandingPage() {
       >
         <Box component="form" onSubmit={submitWishlist}>
           <DialogTitle id="create-wishlist-title">{t('hero.createListTitle')}</DialogTitle>
-          <DialogContent>
+          <DialogContent sx={{ pt: 2 }}>
             <TextField
               autoFocus
               fullWidth
               required
+              sx={{ mt: 1 }}
               label={t('hero.listNameLabel')}
               placeholder={t('hero.listNamePlaceholder')}
               value={wishlistName}

@@ -407,13 +407,14 @@ export function ProductsPage() {
       <Dialog open={authDialogOpen} onClose={handleCloseAuthDialog} fullWidth maxWidth="xs">
         <Box component="form" onSubmit={handleAnonymousAuthentication}>
           <DialogTitle>{t('products.auth.title')}</DialogTitle>
-          <DialogContent>
+          <DialogContent sx={{ pt: 2 }}>
             <Typography color="text.secondary" sx={{ mb: 2 }}>
               {t('products.auth.description')}
             </Typography>
             <TextField
               autoFocus
               fullWidth
+              sx={{ mt: 1 }}
               label={t('products.auth.firstName')}
               value={authFirstName}
               onChange={event => {

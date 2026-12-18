@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Product } from '@cowish/shared';
+import type { WishlistSummary } from '@cowish/shared';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
@@ -11,12 +12,13 @@ import i18n from '../src/i18n';
 import { cowishTheme } from '../src/theme';
 import { createQueryClient } from '../src/api/query-client';
 
-const renderApp = (route = '/', products?: Product[]) => {
+const renderApp = (route = '/', products?: Product[], wishlist?: WishlistSummary) => {
   const queryClient = createQueryClient();
   if (products) {
     queryClient.setQueryData(['products'], products);
     queryClient.setQueryData(['products', 'wishlist-1'], products);
   }
+  if (wishlist) queryClient.setQueryData(['wishlists'], [wishlist]);
   return renderToStaticMarkup(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[route]}>
@@ -68,12 +70,22 @@ test('renders the current user wishlist page at /lists', async () => {
 
 test('renders the product library for a selected wishlist', async () => {
   await i18n.changeLanguage('en');
-  const markup = renderApp('/lists/wishlist-1/products');
+  const markup = renderApp('/lists/wishlist-1/products', undefined, {
+    id: 'wishlist-1',
+    name: 'Summer accommodation',
+    itemCount: 0,
+    updatedAt: '2026-11-25T10:00:00Z'
+  });
 
   assert.match(markup, /data-testid="products-page"/);
   assert.match(markup, /data-testid="product-import-form"/);
   assert.match(markup, /type="url"/);
   assert.match(markup, /Add product/);
+  assert.match(markup, /Summer accommodation/);
+  assert.doesNotMatch(
+    markup,
+    /Product library|Everything you’re considering|Browse every imported product/
+  );
   assert.match(markup, /data-testid="products-loading"/);
   assert.match(markup, /href="\/lists"/);
 });

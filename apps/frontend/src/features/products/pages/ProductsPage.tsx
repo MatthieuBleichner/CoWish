@@ -13,7 +13,7 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import {
@@ -31,6 +31,7 @@ import {
   getStoredUserId,
   updateAnonymousFirstName
 } from '../../auth/auth.api';
+import { wishlistsQueryOptions } from '../../wishlists/api/wishlists.api';
 
 const ArrowIcon = () => (
   <Box
@@ -59,6 +60,9 @@ export function ProductsPage() {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage === 'fr' ? 'fr' : 'en';
   const queryClient = useQueryClient();
+  const wishlistsQuery = useQuery(wishlistsQueryOptions());
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const [isTitleVisible, setIsTitleVisible] = useState(true);
   const [productUrl, setProductUrl] = useState('');
   const [author, setAuthor] = useState(getStoredUserId);
   const [authDialogOpen, setAuthDialogOpen] = useState(false);
@@ -199,6 +203,20 @@ export function ProductsPage() {
         new Date(lastRefresh)
       )
     : undefined;
+  const wishlistName = wishlistsQuery.data?.find(wishlist => wishlist.id === wishlistId)?.name;
+
+  useEffect(() => {
+    const title = titleRef.current;
+    if (!title) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => setIsTitleVisible(entry?.isIntersecting ?? true),
+      { rootMargin: '-76px 0px 0px 0px', threshold: 0.1 }
+    );
+    observer.observe(title);
+
+    return () => observer.disconnect();
+  }, [wishlistName]);
 
   const handleImport = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -213,59 +231,96 @@ export function ProductsPage() {
 
   return (
     <Box component="main" data-testid="products-page">
-      <Container
+      <Box
         component="header"
-        maxWidth="lg"
         sx={{
-          minHeight: 88,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between'
+          position: 'sticky',
+          top: 0,
+          zIndex: theme => theme.zIndex.appBar,
+          borderBottom: isTitleVisible ? 'none' : 1,
+          borderColor: 'rgba(222, 215, 205, 0.72)',
+          bgcolor: 'rgba(251, 248, 241, 0.88)',
+          backdropFilter: 'blur(14px)'
         }}
       >
-        <Button component={Link} to="/lists" color="secondary" startIcon={<ArrowIcon />}>
-          {t('products.backLists')}
-        </Button>
-        <Typography variant="h6" sx={{ fontWeight: 700, letterSpacing: '-0.04em' }}>
-          CoWish
-        </Typography>
-      </Container>
+        <Container
+          maxWidth="lg"
+          sx={{
+            minHeight: 76,
+            display: 'grid',
+            gridTemplateColumns: { xs: 'auto 1fr auto', sm: '1fr auto 1fr' },
+            alignItems: 'center',
+            gap: 2
+          }}
+        >
+          <Button
+            component={Link}
+            to="/lists"
+            color="secondary"
+            startIcon={<ArrowIcon />}
+            sx={{
+              justifySelf: 'start',
+              minHeight: { xs: 40, sm: 36 },
+              minWidth: { xs: 40, sm: 0 },
+              px: { xs: 1, sm: 1.5 },
+              bgcolor: 'rgba(40, 35, 32, 0.06)',
+              '&:hover': { bgcolor: 'rgba(40, 35, 32, 0.11)' },
+              '& .MuiButton-startIcon': { ml: 0, mr: { xs: 0, sm: 0.75 } }
+            }}
+          >
+            <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+              {t('products.backLists')}
+            </Box>
+          </Button>
+          {wishlistName ? (
+            <Typography
+              component="span"
+              aria-hidden={isTitleVisible}
+              sx={{
+                maxWidth: { xs: 150, sm: 300 },
+                overflow: 'hidden',
+                justifySelf: { xs: 'start', sm: 'center' },
+                textAlign: { xs: 'left', sm: 'center' },
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+                fontWeight: 700,
+                opacity: isTitleVisible ? 0 : 1,
+                visibility: isTitleVisible ? 'hidden' : 'visible',
+                transition: 'opacity 180ms ease, visibility 180ms ease'
+              }}
+            >
+              {wishlistName}
+            </Typography>
+          ) : (
+            <Box />
+          )}
+          <Typography
+            variant="h6"
+            sx={{ justifySelf: 'end', fontWeight: 700, letterSpacing: '-0.04em' }}
+          >
+            CoWish
+          </Typography>
+        </Container>
+      </Box>
 
       <Container
         component="section"
         maxWidth="lg"
-        sx={{ minHeight: 'calc(100vh - 88px)', py: { xs: 6, md: 9 } }}
+        sx={{ minHeight: 'calc(100vh - 76px)', py: { xs: 4, md: 6 } }}
       >
-        <Box sx={{ maxWidth: 760, mb: { xs: 4, md: 5 } }}>
+        <Box sx={{ maxWidth: 860, mb: { xs: 3.5, md: 4.5 } }}>
           <Typography
-            color="primary.dark"
-            gutterBottom
-            sx={{
-              fontSize: '0.75rem',
-              fontWeight: 700,
-              letterSpacing: '0.16em',
-              textTransform: 'uppercase'
-            }}
-          >
-            {t('products.eyebrow')}
-          </Typography>
-          <Typography
+            ref={titleRef}
             component="h1"
             sx={{
-              maxWidth: 700,
-              fontSize: 'clamp(3.1rem, 7vw, 6rem)',
+              maxWidth: 860,
+              fontSize: 'clamp(2.75rem, 6vw, 5rem)',
               fontWeight: 700,
-              lineHeight: 0.95,
-              letterSpacing: '-0.065em'
+              lineHeight: 1,
+              letterSpacing: '-0.06em'
             }}
           >
-            {t('products.title')}
-          </Typography>
-          <Typography
-            color="text.secondary"
-            sx={{ mt: 3, maxWidth: 610, fontSize: '1.05rem', lineHeight: 1.7 }}
-          >
-            {t('products.introduction')}
+            {wishlistName ?? t('products.title')}
           </Typography>
         </Box>
 
@@ -274,13 +329,15 @@ export function ProductsPage() {
           data-testid="product-import-form"
           variant="outlined"
           onSubmit={handleImport}
-          sx={{ mb: { xs: 6, md: 8 }, p: { xs: 2, sm: 2.5 }, borderRadius: 3 }}
+          sx={{
+            mb: { xs: 5, md: 6 },
+            p: 0,
+            border: 0,
+            overflow: 'visible',
+            bgcolor: 'transparent'
+          }}
         >
-          <Stack
-            direction={{ xs: 'column', sm: 'row' }}
-            spacing={1.5}
-            sx={{ alignItems: 'flex-start' }}
-          >
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
             <TextField
               type="url"
               name="productUrl"
@@ -296,28 +353,52 @@ export function ProductsPage() {
               disabled={importMutation.isPending}
               error={importMutation.isError}
               helperText={importMutation.isError ? t('products.import.error') : undefined}
-              slotProps={{ htmlInput: { 'aria-describedby': 'product-import-hint' } }}
             />
             <Button
               type="submit"
               variant="contained"
               size="large"
+              aria-label={t('products.import.submit')}
               disabled={importMutation.isPending || productUrl.trim() === ''}
-              sx={{ minHeight: 56, minWidth: { sm: 150 }, width: { xs: '100%', sm: 'auto' } }}
+              sx={{
+                minHeight: 56,
+                minWidth: { xs: 56, sm: 150 },
+                width: { xs: 56, sm: 'auto' },
+                flexShrink: 0,
+                px: { xs: 1.5, sm: 2.5 },
+                bgcolor: 'primary.main',
+                color: 'primary.contrastText',
+                border: 0,
+                '&:hover': {
+                  bgcolor: 'primary.dark'
+                },
+                '&.Mui-disabled': {
+                  bgcolor: 'primary.main',
+                  color: 'primary.contrastText',
+                  opacity: 0.45
+                }
+              }}
             >
-              {importMutation.isPending
-                ? t('products.import.submitting')
-                : t('products.import.submit')}
+              <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+                {importMutation.isPending
+                  ? t('products.import.submitting')
+                  : t('products.import.submit')}
+              </Box>
+              <Box
+                component="span"
+                aria-hidden="true"
+                sx={{
+                  display: { xs: 'inline', sm: 'none' },
+                  color: 'inherit',
+                  fontSize: '1.5rem',
+                  fontWeight: 700,
+                  lineHeight: 1
+                }}
+              >
+                {importMutation.isPending ? '…' : '+'}
+              </Box>
             </Button>
           </Stack>
-          <Typography
-            id="product-import-hint"
-            color="text.secondary"
-            variant="body2"
-            sx={{ mt: 1 }}
-          >
-            {t('products.import.hint')}
-          </Typography>
         </Paper>
 
         {!productsQuery.isPending && !productsQuery.isError ? (
@@ -325,7 +406,11 @@ export function ProductsPage() {
             data-testid="products-refresh-controls"
             direction={{ xs: 'column', sm: 'row' }}
             spacing={1.5}
-            sx={{ mb: 3, alignItems: { xs: 'stretch', sm: 'center' }, justifyContent: 'flex-end' }}
+            sx={{
+              mb: 2.5,
+              alignItems: { xs: 'stretch', sm: 'center' },
+              justifyContent: 'flex-end'
+            }}
           >
             <Typography color="text.secondary" variant="body2" sx={{ mr: { sm: 'auto' } }}>
               {lastRefreshDateTime

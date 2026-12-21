@@ -72,9 +72,7 @@ export const fr = {
   wishlists: {
     metadataTitle: 'Mes listes — CoWish',
     backHome: 'Retour à l’accueil',
-    eyebrow: 'Vos décisions en cours',
     title: 'Mes listes',
-    introduction: 'Retrouvez ici toutes les listes auxquelles vous participez.',
     loading: 'Chargement de vos listes…',
     emptyTitle: 'Aucune liste pour le moment',
     emptyDescription: 'Vos listes apparaîtront ici dès que vous en aurez créé une.',

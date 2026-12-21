@@ -64,8 +64,11 @@ test('renders the current user wishlist page at /lists', async () => {
   const markup = renderApp('/lists');
 
   assert.match(markup, /data-testid="wishlists-page"/);
+  assert.match(markup, /data-testid="wishlists-sticky-header"/);
+  assert.match(markup, /position:sticky/);
   assert.match(markup, /data-testid="wishlists-loading"/);
   assert.match(markup, /My lists/);
+  assert.doesNotMatch(markup, /Your decisions in progress|Find every list you participate in/);
 });
 
 test('renders the product library for a selected wishlist', async () => {

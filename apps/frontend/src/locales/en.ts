@@ -70,9 +70,7 @@ export const en = {
   wishlists: {
     metadataTitle: 'My lists — CoWish',
     backHome: 'Back to home',
-    eyebrow: 'Your decisions in progress',
     title: 'My lists',
-    introduction: 'Find every list you participate in, all in one place.',
     loading: 'Loading your lists…',
     emptyTitle: 'No lists yet',
     emptyDescription: 'Your lists will appear here as soon as you create one.',

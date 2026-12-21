@@ -13,15 +13,41 @@ import Grid from '@mui/material/Grid';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink } from 'react-router-dom';
 import { wishlistsQueryOptions } from '../api/wishlists.api';
+
+const ArrowIcon = () => (
+  <Box
+    component="svg"
+    aria-hidden="true"
+    viewBox="0 0 24 24"
+    sx={{ width: 18, fill: 'none', stroke: 'currentColor', strokeWidth: 1.8 }}
+  >
+    <path d="M19 12H5m6 6-6-6 6-6" />
+  </Box>
+);
 
 export function WishlistsPage() {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage === 'fr' ? 'fr' : 'en';
   const wishlistsQuery = useQuery(wishlistsQueryOptions());
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const [isTitleVisible, setIsTitleVisible] = useState(true);
+
+  useEffect(() => {
+    const title = titleRef.current;
+    if (!title) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => setIsTitleVisible(entry?.isIntersecting ?? true),
+      { rootMargin: '-76px 0px 0px 0px', threshold: 0.1 }
+    );
+    observer.observe(title);
+
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -29,17 +55,81 @@ export function WishlistsPage() {
   }, [language, t]);
 
   return (
-    <Box component="main" className="products-page" data-testid="wishlists-page">
-      <Container maxWidth="lg">
-        <Button component={RouterLink} to="/" color="secondary" sx={{ mb: 5 }}>
-          {t('wishlists.backHome')}
-        </Button>
-        <Box className="products-heading" sx={{ mb: 5 }}>
-          <Typography className="products-eyebrow" component="p">
-            {t('wishlists.eyebrow')}
+    <Box component="main" data-testid="wishlists-page">
+      <Box
+        component="header"
+        data-testid="wishlists-sticky-header"
+        sx={{
+          position: 'sticky',
+          top: 0,
+          zIndex: theme => theme.zIndex.appBar,
+          borderBottom: isTitleVisible ? 'none' : 1,
+          borderColor: 'rgba(222, 215, 205, 0.72)',
+          bgcolor: 'rgba(251, 248, 241, 0.88)',
+          backdropFilter: 'blur(14px)'
+        }}
+      >
+        <Container
+          maxWidth="lg"
+          sx={{
+            minHeight: 76,
+            display: 'grid',
+            gridTemplateColumns: { xs: 'auto 1fr auto', sm: '1fr auto 1fr' },
+            alignItems: 'center',
+            gap: 2
+          }}
+        >
+          <Button
+            component={RouterLink}
+            to="/"
+            color="secondary"
+            startIcon={<ArrowIcon />}
+            sx={{
+              justifySelf: 'start',
+              minHeight: { xs: 40, sm: 36 },
+              minWidth: { xs: 40, sm: 0 },
+              px: { xs: 1, sm: 1.5 },
+              bgcolor: 'rgba(40, 35, 32, 0.06)',
+              '&:hover': { bgcolor: 'rgba(40, 35, 32, 0.11)' },
+              '& .MuiButton-startIcon': { ml: 0, mr: { xs: 0, sm: 0.75 } }
+            }}
+          >
+            <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+              {t('wishlists.backHome')}
+            </Box>
+          </Button>
+          <Typography
+            component="span"
+            aria-hidden={isTitleVisible}
+            sx={{
+              justifySelf: { xs: 'start', sm: 'center' },
+              textAlign: { xs: 'left', sm: 'center' },
+              fontWeight: 700,
+              opacity: isTitleVisible ? 0 : 1,
+              visibility: isTitleVisible ? 'hidden' : 'visible',
+              transition: 'opacity 180ms ease, visibility 180ms ease'
+            }}
+          >
+            {t('wishlists.title')}
           </Typography>
-          <Typography component="h1">{t('wishlists.title')}</Typography>
-          <Typography component="p">{t('wishlists.introduction')}</Typography>
+          <Typography
+            variant="h6"
+            sx={{ justifySelf: 'end', fontWeight: 700, letterSpacing: '-0.04em' }}
+          >
+            CoWish
+          </Typography>
+        </Container>
+      </Box>
+
+      <Container
+        component="section"
+        maxWidth="lg"
+        sx={{ minHeight: 'calc(100vh - 76px)', py: { xs: 4, md: 6 } }}
+      >
+        <Box className="products-heading" sx={{ mb: 5 }}>
+          <Typography ref={titleRef} component="h1">
+            {t('wishlists.title')}
+          </Typography>
         </Box>
 
         {wishlistsQuery.isError ? (

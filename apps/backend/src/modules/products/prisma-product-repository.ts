@@ -1,6 +1,6 @@
 import { PrismaClient, type ItemAvailability, type LikeValue, type Prisma } from '@prisma/client';
 
-import type { Product, ProductRepository, ProductVoteValue } from './types.js';
+import type { NewProductComment, Product, ProductRepository, ProductVoteValue } from './types.js';
 import { logPerformance, now } from '../../shared/performance.js';
 
 const availabilityFromDb: Record<ItemAvailability, Product['availability']> = {
@@ -33,7 +33,7 @@ export class PrismaProductRepository implements ProductRepository {
       include: {
         priceObservations: { orderBy: { checkedAt: 'asc' } },
         likes: true,
-        comments: true
+        comments: { include: { authorProfile: true } }
       },
       orderBy: { createdAt: 'asc' }
     });
@@ -46,7 +46,7 @@ export class PrismaProductRepository implements ProductRepository {
       include: {
         priceObservations: { orderBy: { checkedAt: 'asc' } },
         likes: true,
-        comments: true
+        comments: { include: { authorProfile: true } }
       }
     });
     return item ? this.toProduct(item) : undefined;
@@ -58,7 +58,7 @@ export class PrismaProductRepository implements ProductRepository {
       include: {
         priceObservations: { orderBy: { checkedAt: 'asc' } },
         likes: true,
-        comments: true
+        comments: { include: { authorProfile: true } }
       }
     });
     return item ? this.toProduct(item) : undefined;
@@ -102,23 +102,23 @@ export class PrismaProductRepository implements ProductRepository {
     return updated;
   }
 
-  public async saveComment(id: string, comment: Product['comments'][number]): Promise<Product> {
+  public async saveComment(id: string, comment: NewProductComment): Promise<Product> {
     const transactionStartedAt = now();
     await this.client.$transaction(async tx => {
       await tx.comment.create({
         data: {
           id: comment.id,
           itemId: id,
-          userId: comment.author,
+          userId: comment.authorId,
           message: comment.message,
           createdAt: new Date(comment.createdAt)
         }
       });
 
       await tx.wishlistUser.upsert({
-        where: { wishlistId_userId: { wishlistId: this.wishlistId, userId: comment.author } },
+        where: { wishlistId_userId: { wishlistId: this.wishlistId, userId: comment.authorId } },
         update: {},
-        create: { wishlistId: this.wishlistId, userId: comment.author, role: 'MEMBER' }
+        create: { wishlistId: this.wishlistId, userId: comment.authorId, role: 'MEMBER' }
       });
     });
     logPerformance('comment.db.transaction', transactionStartedAt);
@@ -186,7 +186,7 @@ export class PrismaProductRepository implements ProductRepository {
           data: product.comments.map(comment => ({
             id: comment.id,
             itemId: product.id,
-            userId: comment.author,
+            userId: comment.authorId,
             message: comment.message,
             createdAt: new Date(comment.createdAt)
           }))
@@ -195,7 +195,7 @@ export class PrismaProductRepository implements ProductRepository {
 
       const participantIds = new Set([
         ...product.votes.map(vote => vote.author),
-        ...product.comments.map(comment => comment.author)
+        ...product.comments.map(comment => comment.authorId)
       ]);
       for (const userId of participantIds) {
         await tx.wishlistUser.upsert({
@@ -212,7 +212,7 @@ export class PrismaProductRepository implements ProductRepository {
       include: {
         priceObservations: true;
         likes: true;
-        comments: true;
+        comments: { include: { authorProfile: true } };
       };
     }>
   ): Product {
@@ -239,7 +239,8 @@ export class PrismaProductRepository implements ProductRepository {
       })),
       comments: item.comments.map(comment => ({
         id: comment.id,
-        author: comment.userId,
+        authorId: comment.userId,
+        authorName: comment.authorProfile?.firstName ?? 'Unknown',
         message: comment.message,
         createdAt: comment.createdAt.toISOString()
       }))

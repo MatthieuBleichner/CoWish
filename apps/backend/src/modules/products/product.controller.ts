@@ -171,9 +171,9 @@ export class ProductController {
     response: Response<Product | ErrorResponse>,
     next: NextFunction
   ): Promise<void> => {
-    const author = request.authUser?.id;
+    const authorId = request.authUser?.id;
     const message = request.body?.message?.trim();
-    if (!author || !message) {
+    if (!authorId || !message) {
       response.status(400).json({ error: 'A comment is required' });
       return;
     }
@@ -183,7 +183,7 @@ export class ProductController {
     }
     try {
       const requestStartedAt = now();
-      const product = await this.serviceFor(request).comment(request.params.id, author, message);
+      const product = await this.serviceFor(request).comment(request.params.id, authorId, message);
       const serializationStartedAt = now();
       response.status(201).json(product);
       logPerformance('comment.response.serialization', serializationStartedAt);

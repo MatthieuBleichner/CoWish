@@ -5,6 +5,7 @@ import { UnsupportedProductUrlError } from '../src/modules/products/errors.js';
 import { ProductService } from '../src/modules/products/product.service.js';
 import type {
   ExtractedProduct,
+  NewProductComment,
   Product,
   ProductExtractor,
   ProductRepository
@@ -58,10 +59,10 @@ class MemoryProductRepository implements ProductRepository {
     return structuredClone(product);
   }
 
-  public async saveComment(id: string, comment: Product['comments'][number]): Promise<Product> {
+  public async saveComment(id: string, comment: NewProductComment): Promise<Product> {
     const product = await this.findById(id);
     if (!product) throw new Error('Product not found');
-    product.comments.push(structuredClone(comment));
+    product.comments.push({ ...structuredClone(comment), authorName: 'Unknown' });
     await this.save(product);
     return structuredClone(product);
   }
@@ -157,8 +158,8 @@ test('stores one vote per author and append-only attributed comments', async () 
 
   const commented = await service.comment(imported.product.id, 'Sam', 'I prefer this colour.');
   assert.deepEqual(
-    commented.comments.map(comment => [comment.author, comment.message]),
-    [['Sam', 'I prefer this colour.']]
+    commented.comments.map(comment => [comment.authorId, comment.authorName, comment.message]),
+    [['Sam', 'Unknown', 'I prefer this colour.']]
   );
 
   const removedVote = await service.vote(imported.product.id, 'Alex', 'down');

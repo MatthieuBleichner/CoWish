@@ -15,11 +15,15 @@ export interface ProductVote {
   createdAt: string;
 }
 
-export interface ProductComment {
+export interface NewProductComment {
   id: string;
-  author: string;
+  authorId: string;
   message: string;
   createdAt: string;
+}
+
+export interface ProductComment extends NewProductComment {
+  authorName: string;
 }
 
 export interface WishlistSummary {

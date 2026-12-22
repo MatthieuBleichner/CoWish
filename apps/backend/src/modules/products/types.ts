@@ -1,7 +1,7 @@
 import type {
   Product,
   ProductAvailability,
-  ProductComment,
+  NewProductComment,
   ProductVoteValue
 } from '@cowish/shared';
 
@@ -10,6 +10,7 @@ export type {
   Product,
   ProductAvailability,
   ProductComment,
+  NewProductComment,
   ProductVote,
   ProductVoteValue
 } from '@cowish/shared';
@@ -46,6 +47,6 @@ export interface ProductRepository {
   findById(id: string): Promise<Product | undefined>;
   findBySourceUrl(sourceUrl: string): Promise<Product | undefined>;
   saveVote(id: string, author: string, value: ProductVoteValue, now: string): Promise<Product>;
-  saveComment(id: string, comment: ProductComment): Promise<Product>;
+  saveComment(id: string, comment: NewProductComment): Promise<Product>;
   save(product: Product): Promise<void>;
 }

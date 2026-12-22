@@ -105,7 +105,7 @@ export class ProductService {
     return this.repository.saveVote(id, author, value, this.now().toISOString());
   }
 
-  public async comment(id: string, author: string, message: string): Promise<Product> {
+  public async comment(id: string, authorId: string, message: string): Promise<Product> {
     const lookupStartedAt = now();
     await this.findProduct(id);
     logPerformance('comment.db.initialLookup', lookupStartedAt);
@@ -113,7 +113,7 @@ export class ProductService {
     const saveStartedAt = now();
     const product = await this.repository.saveComment(id, {
       id: this.createId(),
-      author,
+      authorId,
       message,
       createdAt: this.now().toISOString()
     });

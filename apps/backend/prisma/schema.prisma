@@ -69,6 +69,14 @@ model Item {
   @@index([wishlistId])
 }
 
+model UserProfile {
+  id         String    @id @db.Uuid
+  firstName  String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  comments   Comment[] @relation("CommentAuthorProfile")
+}
+
 model PriceObservation {
   id        String   @id @default(uuid()) @db.Uuid
   itemId    String   @db.Uuid
@@ -99,6 +107,7 @@ model Comment {
   message   String
   createdAt DateTime @default(now())
   item      Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  authorProfile UserProfile? @relation("CommentAuthorProfile", fields: [userId], references: [id], onDelete: NoAction, onUpdate: Cascade)
 
   @@index([itemId, createdAt])
   @@index([userId])

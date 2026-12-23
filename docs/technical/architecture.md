@@ -55,6 +55,9 @@ development. API requests are prefixed with the optional `VITE_API_URL` environm
 it is empty, requests remain relative and use the local proxy or a same-origin production
 deployment. For a separately deployed backend, set `VITE_API_URL` to its origin, such as
 `https://api.example.com`. Loading, empty, and failure states are presented directly in the page.
+When a product import fails because the source site blocks automated access or does not expose
+the expected metadata, the import form opens a localized dialog explaining that limitation; invalid
+HTTPS URLs receive a separate validation message.
 Products reported as
 out of stock are visually subdued while their details and linked product image remain available. When the
 two latest observations use the same currency and the price changed, the product image shows a

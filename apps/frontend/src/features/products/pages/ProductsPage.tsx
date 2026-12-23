@@ -32,6 +32,7 @@ import {
   updateAnonymousFirstName
 } from '../../auth/auth.api';
 import { wishlistsQueryOptions } from '../../wishlists/api/wishlists.api';
+import { ApiError } from '../../../api/client';
 
 const ArrowIcon = () => (
   <Box
@@ -70,6 +71,9 @@ export function ProductsPage() {
   const [authError, setAuthError] = useState(false);
   const [isAuthenticating, setIsAuthenticating] = useState(false);
   const [pendingAction, setPendingAction] = useState<(() => Promise<void>) | null>(null);
+  const [importErrorType, setImportErrorType] = useState<'blocked' | 'invalid' | 'generic' | null>(
+    null
+  );
   const productsQuery = useQuery({
     ...productsQueryOptions(wishlistId ?? ''),
     enabled: Boolean(wishlistId)
@@ -79,6 +83,15 @@ export function ProductsPage() {
     onSuccess: async () => {
       setProductUrl('');
       await queryClient.invalidateQueries({ queryKey: ['products', wishlistId] });
+    },
+    onError: error => {
+      setImportErrorType(
+        error instanceof ApiError && error.status === 400
+          ? 'invalid'
+          : error instanceof ApiError && error.status === 422
+            ? 'blocked'
+            : 'generic'
+      );
     }
   });
   const refreshMutation = useMutation({
@@ -222,6 +235,11 @@ export function ProductsPage() {
     event.preventDefault();
     const url = productUrl.trim();
     if (url !== '') importMutation.mutate(url);
+  };
+
+  const handleCloseImportError = () => {
+    setImportErrorType(null);
+    importMutation.reset();
   };
 
   useEffect(() => {
@@ -520,6 +538,36 @@ export function ProductsPage() {
             </Button>
           </DialogActions>
         </Box>
+      </Dialog>
+
+      <Dialog
+        open={importErrorType !== null}
+        onClose={handleCloseImportError}
+        fullWidth
+        maxWidth="xs"
+        aria-labelledby="product-import-error-title"
+      >
+        <DialogTitle id="product-import-error-title">
+          {importErrorType === 'blocked'
+            ? t('products.import.blockedTitle')
+            : importErrorType === 'invalid'
+              ? t('products.import.invalidTitle')
+              : t('products.import.genericTitle')}
+        </DialogTitle>
+        <DialogContent>
+          <Typography color="text.secondary">
+            {importErrorType === 'blocked'
+              ? t('products.import.blockedDescription')
+              : importErrorType === 'invalid'
+                ? t('products.import.invalidDescription')
+                : t('products.import.genericDescription')}
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={handleCloseImportError} variant="contained">
+            {t('products.import.close')}
+          </Button>
+        </DialogActions>
       </Dialog>
     </Box>
   );

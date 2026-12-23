@@ -35,7 +35,15 @@ export const en = {
       hint: 'Paste a link to import its name, price, availability, and image.',
       submit: 'Add product',
       submitting: 'Adding…',
-      error: 'This product could not be imported. Check the URL and try again.'
+      error: 'This product could not be imported. Check the URL and try again.',
+      blockedTitle: 'This URL could not be loaded',
+      blockedDescription:
+        'This site probably blocks automated requests from CoWish or does not make its product information accessible. Try another URL or add the product manually.',
+      invalidTitle: 'Invalid URL',
+      invalidDescription: 'Check that the link starts with https://, then try again.',
+      genericTitle: 'The product could not be added',
+      genericDescription: 'Something went wrong. Check your connection, then try again.',
+      close: 'Close'
     },
     added: 'Added',
     priceUnavailable: 'Price unavailable',

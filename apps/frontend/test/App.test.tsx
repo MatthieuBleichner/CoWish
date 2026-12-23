@@ -113,7 +113,8 @@ test('displays useful product information without technical metadata', async () 
     comments: [
       {
         id: 'comment-1',
-        author: 'Alex',
+        authorId: 'user-alex',
+        authorName: 'Alex',
         message: 'This one fits the room.',
         createdAt: '2026-11-25T11:05:00Z'
       }

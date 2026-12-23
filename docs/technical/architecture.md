@@ -187,12 +187,15 @@ configuration and is not implemented here.
 Product persistence uses Prisma against Supabase PostgreSQL. The schema lives in
 `apps/backend/prisma/schema.prisma` and its migrations in `apps/backend/prisma/migrations`.
 Supabase Auth remains the identity provider and the backend uses the verified Supabase user ID
-directly in application ownership and interaction columns. It does not duplicate `auth.users` in a
-public application table. The SQL migration adds foreign keys to Supabase's `auth.users(id)` table;
-Prisma does not model that cross-schema relation. `DATABASE_URL` should use Supabase's pooled
+directly in application ownership and interaction columns. The public `UserProfile` table stores
+only display data needed by the application, currently the optional first name. PostgreSQL triggers
+on `auth.users` create and update that profile; it is not an independent identity store. The SQL
+migration links comments to their profile while keeping the user identity in Supabase Auth.
+Missing first names are returned as `Unknown`.
+`DATABASE_URL` should use Supabase's pooled
 connection for application traffic and `DIRECT_URL` should use the direct connection for Prisma
-migrations. The repository maps the relational `Wishlist`, `Item`, `PriceObservation`, `Like`, and
-`Comment` tables to the existing product API contract. Product prices remain in major currency
+migrations. The repository maps the relational `Wishlist`, `Item`, `PriceObservation`, `Like`,
+`Comment`, and `UserProfile` tables to the existing product API contract. Product prices remain in major currency
 units in the extractor, domain model, API, and frontend (for example, `284.25` EUR), but are
 stored as integer cents in PostgreSQL (for example, `28425`). The Prisma repository converts
 values at the persistence boundary. No currency conversion is performed.

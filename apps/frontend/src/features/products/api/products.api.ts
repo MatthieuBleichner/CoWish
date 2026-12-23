@@ -36,7 +36,8 @@ const isProductComment = (value: unknown): value is ProductComment => {
   const comment = value as Record<string, unknown>;
   return (
     isString(comment.id) &&
-    isString(comment.author) &&
+    isString(comment.authorId) &&
+    isString(comment.authorName) &&
     isString(comment.message) &&
     isString(comment.createdAt)
   );

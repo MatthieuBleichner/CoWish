@@ -240,7 +240,7 @@ export function ProductTile({
             {product.comments.map(item => (
               <Box key={item.id} sx={{ bgcolor: 'background.default', borderRadius: 1.5, p: 1 }}>
                 <Typography variant="caption" sx={{ fontWeight: 700 }}>
-                  {item.author}
+                  {item.authorName}
                 </Typography>
                 <Typography variant="body2">{item.message}</Typography>
               </Box>

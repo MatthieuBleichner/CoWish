@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+  <title id="title">CoWish — Decide together</title>
+  <desc id="desc">CoWish brings everyone's favorite options together, so choosing feels easier.</desc>
+  <rect width="1200" height="630" fill="#fbf8f1"/>
+  <circle cx="1030" cy="90" r="210" fill="#dce4d5"/>
+  <path d="M0 560c180-120 300-82 455-5s310 97 745-110v185H0Z" fill="#f2d4c8" opacity=".55"/>
+  <circle cx="185" cy="245" r="75" fill="#eb674e"/>
+  <path fill="#fff" d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" transform="translate(148 208) scale(3.08)"/>
+  <text x="110" y="405" fill="#282320" font-family="Arial, sans-serif" font-size="96" font-weight="700" letter-spacing="-5">CoWish</text>
+  <text x="116" y="468" fill="#665d57" font-family="Arial, sans-serif" font-size="30">Decide together.</text>
+</svg>
